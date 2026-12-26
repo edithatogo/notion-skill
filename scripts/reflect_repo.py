@@ -6,19 +6,20 @@ Usage:
     python scripts/reflect_repo.py <repo_path>
 
 Example:
-    python scripts/reflect_repo.py C:\Users\60217257\repos\humanizer
+    python scripts/reflect_repo.py ./my-repository
 """
 
-import sys
 import logging
+import sys
 from pathlib import Path
 
 # Add src to path
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
-from sync_engine import SyncEngine
 from rich.console import Console
 from rich.table import Table
+
+from sync_engine import SyncEngine
 
 console = Console()
 logging.basicConfig(
@@ -40,7 +41,7 @@ def main():
         console.print(f"[red]Error:[/red] Repository not found: {repo_path}")
         sys.exit(1)
 
-    console.print(f"\n[bold blue]Reflecting Repository to Notion[/bold blue]")
+    console.print("\n[bold blue]Reflecting Repository to Notion[/bold blue]")
     console.print(f"Repository: {repo_path}\n")
 
     try:

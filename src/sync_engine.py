@@ -18,7 +18,7 @@ from typing import Any
 # Support both relative and absolute imports
 try:
     from .git_analyzer import GitAnalyzer
-    from .incremental_sync import ChangeSet, IncrementalSyncManager, SyncState
+    from .incremental_sync import ChangeSet, IncrementalSyncManager
     from .linear_client import LinearClient
     from .notion_client import NotionClient
     from .track_parser import TrackParser
