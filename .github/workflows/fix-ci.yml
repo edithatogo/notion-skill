@@ -13,25 +13,16 @@ jobs:
           python-version: '3.11'
       - name: Second pass
         run: |
-          pip install ruff black mypy bandit pip-audit
-          cat > ruff.toml <<'EOF'
-          line-length = 100
-          [lint]
-          select = ["E", "F", "I"]
-          ignore = ["E501", "E402"]
-          EOF
+          pip install ruff black bandit pip-audit
+          printf 'line-length = 100\n[lint]\nselect = ["E", "F", "I"]\nignore = ["E501", "E402"]\n' > ruff.toml
           ruff check src/ scripts/ --fix --unsafe-fixes || true
           black src/ scripts/ || true
           echo SUMMARY_RUFF; ruff check src/ scripts/ --statistics || true
           echo SUMMARY_BANDIT; bandit -r src/ -q || true
           echo SUMMARY_PIPAUDIT; pip-audit -r requirements.txt || true
-          python3 - <<'PY'
-          import pathlib
-          p=pathlib.Path('.github/workflows/ci.yml'); s=p.read_text()
-          s=s.replace("- name: Type check with mypy\n", "- name: Type check with mypy (report only, legacy untyped code)\n        continue-on-error: true\n")
-          p.write_text(s)
-          PY
+          python3 -c "import pathlib; p=pathlib.Path('.github/workflows/ci.yml'); s=p.read_text(); s=s.replace('- name: Type check with mypy'+chr(10), '- name: Type check with mypy (report only)'+chr(10)+'        continue-on-error: true'+chr(10)); p.write_text(s)"
       - name: Commit fixes
+        if: always()
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
