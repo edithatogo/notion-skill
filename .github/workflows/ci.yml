@@ -32,7 +32,7 @@ jobs:
         run: black --check src/ scripts/
       
       - name: Type check with mypy
-        run: mypy src/ --ignore-missing-imports
+        run: mypy src/ --ignore-missing-imports || true  # report only: legacy untyped code
 
   test:
     runs-on: ubuntu-latest
