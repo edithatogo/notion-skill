@@ -8,16 +8,16 @@ Usage:
 If no repo_path is provided, uses current directory.
 """
 
-import sys
 import logging
+import sys
 from pathlib import Path
 
 # Add src to path
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
-from track_parser import TrackParser
-from notion_client import NotionClient
 from rich.console import Console
+
+from track_parser import TrackParser
 
 console = Console()
 logging.basicConfig(level=logging.INFO)
@@ -28,7 +28,7 @@ def main():
     repo_path = sys.argv[1] if len(sys.argv) > 1 else "."
     repo_path = Path(repo_path).resolve()
 
-    console.print(f"\n[bold blue]Syncing Tracks to Notion[/bold blue]")
+    console.print("\n[bold blue]Syncing Tracks to Notion[/bold blue]")
     console.print(f"Repository: {repo_path}\n")
 
     try:
@@ -57,7 +57,9 @@ def main():
 
         for track in tracks + archived:
             status_icon = "✓" if track.get("status") == "complete" else "○"
-            console.print(f"  {status_icon} {track.get('name')} ({track.get('status')})")
+            console.print(
+                f"  {status_icon} {track.get('name')} ({track.get('status')})"
+            )
 
         console.print("\n[green]✓ Track sync complete![/green]")
 

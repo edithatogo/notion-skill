@@ -7,9 +7,10 @@ Handles all interactions with Linear API including:
 - GraphQL API for advanced queries
 """
 
-import os
 import logging
-from typing import Optional, Dict, List, Any
+import os
+from typing import Any
+
 import requests
 
 logger = logging.getLogger(__name__)
@@ -20,7 +21,7 @@ class LinearClient:
 
     API_ENDPOINT = "https://api.linearhq.com/graphql"
 
-    def __init__(self, api_key: Optional[str] = None):
+    def __init__(self, api_key: str | None = None):
         """
         Initialize Linear client.
 
@@ -32,13 +33,17 @@ class LinearClient:
             raise ValueError("Linear API key not provided")
 
         self.session = requests.Session()
-        self.session.headers.update({
-            "Authorization": f"Bearer {self.api_key}",
-            "Content-Type": "application/json",
-        })
+        self.session.headers.update(
+            {
+                "Authorization": f"Bearer {self.api_key}",
+                "Content-Type": "application/json",
+            }
+        )
         logger.info("Linear client initialized")
 
-    def execute_query(self, query: str, variables: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    def execute_query(
+        self, query: str, variables: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
         """
         Execute a GraphQL query.
 
@@ -67,7 +72,7 @@ class LinearClient:
             logger.error(f"Failed to execute query: {e}")
             raise
 
-    def get_projects(self, team_id: Optional[str] = None) -> List[Dict[str, Any]]:
+    def get_projects(self, team_id: str | None = None) -> list[dict[str, Any]]:
         """
         Get all projects for a team.
 
@@ -103,7 +108,7 @@ class LinearClient:
         data = self.execute_query(query, variables)
         return data.get("projects", {}).get("nodes", [])
 
-    def get_project(self, project_id: str) -> Optional[Dict[str, Any]]:
+    def get_project(self, project_id: str) -> dict[str, Any] | None:
         """
         Get a specific project by ID.
 
@@ -136,7 +141,9 @@ class LinearClient:
         data = self.execute_query(query, {"id": project_id})
         return data.get("project")
 
-    def get_issues(self, project_id: Optional[str] = None, team_id: Optional[str] = None) -> List[Dict[str, Any]]:
+    def get_issues(
+        self, project_id: str | None = None, team_id: str | None = None
+    ) -> list[dict[str, Any]]:
         """
         Get issues for a project or team.
 
@@ -202,7 +209,7 @@ class LinearClient:
         data = self.execute_query(query, variables)
         return data.get("issues", {}).get("nodes", [])
 
-    def get_cycles(self, team_id: str) -> List[Dict[str, Any]]:
+    def get_cycles(self, team_id: str) -> list[dict[str, Any]]:
         """
         Get cycles for a team.
 
@@ -231,7 +238,7 @@ class LinearClient:
         data = self.execute_query(query, {"teamId": team_id})
         return data.get("cycles", {}).get("nodes", [])
 
-    def get_teams(self) -> List[Dict[str, Any]]:
+    def get_teams(self) -> list[dict[str, Any]]:
         """
         Get all teams.
 
@@ -253,7 +260,7 @@ class LinearClient:
         data = self.execute_query(query)
         return data.get("teams", {}).get("nodes", [])
 
-    def search_projects(self, query_text: str) -> List[Dict[str, Any]]:
+    def search_projects(self, query_text: str) -> list[dict[str, Any]]:
         """
         Search projects by name.
 
@@ -265,7 +272,11 @@ class LinearClient:
         """
         projects = self.get_projects()
         return [
-            p for p in projects
+            p
+            for p in projects
             if query_text.lower() in p.get("name", "").lower()
-            or (p.get("description") and query_text.lower() in p.get("description", "").lower())
+            or (
+                p.get("description")
+                and query_text.lower() in p.get("description", "").lower()
+            )
         ]

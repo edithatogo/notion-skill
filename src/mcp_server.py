@@ -4,17 +4,17 @@ MCP Server for Notion Skill
 Exposes Notion Skill functionality as MCP tools for AI agents.
 """
 
-import os
 import logging
-from typing import Dict, List, Any, Optional
-from pathlib import Path
+import os
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
 try:
     from mcp.server import Server
     from mcp.server.stdio import stdio_server
-    from mcp.types import Tool, TextContent
+    from mcp.types import TextContent, Tool
+
     MCP_AVAILABLE = True
 except ImportError:
     MCP_AVAILABLE = False
@@ -24,7 +24,7 @@ except ImportError:
 class NotionSkillMCPServer:
     """MCP server for Notion Skill tools."""
 
-    def __init__(self, config: Optional[Dict[str, Any]] = None):
+    def __init__(self, config: dict[str, Any] | None = None):
         """
         Initialize MCP server.
 
@@ -41,7 +41,7 @@ class NotionSkillMCPServer:
             return
 
         @self.server.list_tools()
-        async def list_tools() -> List[Tool]:
+        async def list_tools() -> list[Tool]:
             """List available tools."""
             return [
                 Tool(
@@ -52,21 +52,21 @@ class NotionSkillMCPServer:
                         "properties": {
                             "repo_path": {
                                 "type": "string",
-                                "description": "Path to the repository to sync"
+                                "description": "Path to the repository to sync",
                             },
                             "force": {
                                 "type": "boolean",
                                 "description": "Force full sync even if no changes detected",
-                                "default": False
+                                "default": False,
                             },
                             "preview": {
                                 "type": "boolean",
                                 "description": "Only detect changes, don't actually sync",
-                                "default": False
-                            }
+                                "default": False,
+                            },
                         },
-                        "required": ["repo_path"]
-                    }
+                        "required": ["repo_path"],
+                    },
                 ),
                 Tool(
                     name="detect_changes",
@@ -76,11 +76,11 @@ class NotionSkillMCPServer:
                         "properties": {
                             "repo_path": {
                                 "type": "string",
-                                "description": "Path to the repository"
+                                "description": "Path to the repository",
                             }
                         },
-                        "required": ["repo_path"]
-                    }
+                        "required": ["repo_path"],
+                    },
                 ),
                 Tool(
                     name="query_tracks",
@@ -90,20 +90,26 @@ class NotionSkillMCPServer:
                         "properties": {
                             "repo_path": {
                                 "type": "string",
-                                "description": "Path to the repository"
+                                "description": "Path to the repository",
                             },
                             "status": {
                                 "type": "string",
                                 "description": "Filter by status (complete, active, in_progress, archived)",
-                                "enum": ["complete", "active", "in_progress", "archived", "planning"]
+                                "enum": [
+                                    "complete",
+                                    "active",
+                                    "in_progress",
+                                    "archived",
+                                    "planning",
+                                ],
                             },
                             "priority": {
                                 "type": "string",
-                                "description": "Filter by priority (P0, P1, P2, P3)"
-                            }
+                                "description": "Filter by priority (P0, P1, P2, P3)",
+                            },
                         },
-                        "required": ["repo_path"]
-                    }
+                        "required": ["repo_path"],
+                    },
                 ),
                 Tool(
                     name="get_sync_status",
@@ -114,11 +120,11 @@ class NotionSkillMCPServer:
                             "repo_paths": {
                                 "type": "array",
                                 "items": {"type": "string"},
-                                "description": "List of repository paths"
+                                "description": "List of repository paths",
                             }
                         },
-                        "required": ["repo_paths"]
-                    }
+                        "required": ["repo_paths"],
+                    },
                 ),
                 Tool(
                     name="get_sync_metrics",
@@ -129,14 +135,14 @@ class NotionSkillMCPServer:
                             "days": {
                                 "type": "integer",
                                 "description": "Number of days to include",
-                                "default": 30
+                                "default": 30,
                             },
                             "repo_path": {
                                 "type": "string",
-                                "description": "Optional: filter by specific repository"
-                            }
-                        }
-                    }
+                                "description": "Optional: filter by specific repository",
+                            },
+                        },
+                    },
                 ),
                 Tool(
                     name="resolve_conflicts",
@@ -146,16 +152,22 @@ class NotionSkillMCPServer:
                         "properties": {
                             "repo_path": {
                                 "type": "string",
-                                "description": "Path to the repository"
+                                "description": "Path to the repository",
                             },
                             "strategy": {
                                 "type": "string",
                                 "description": "Conflict resolution strategy",
-                                "enum": ["git_wins", "linear_wins", "notion_wins", "newest_wins", "manual"]
-                            }
+                                "enum": [
+                                    "git_wins",
+                                    "linear_wins",
+                                    "notion_wins",
+                                    "newest_wins",
+                                    "manual",
+                                ],
+                            },
                         },
-                        "required": ["repo_path"]
-                    }
+                        "required": ["repo_path"],
+                    },
                 ),
                 Tool(
                     name="create_notion_database",
@@ -165,25 +177,30 @@ class NotionSkillMCPServer:
                         "properties": {
                             "parent_page_id": {
                                 "type": "string",
-                                "description": "ID of the parent Notion page"
+                                "description": "ID of the parent Notion page",
                             },
                             "template": {
                                 "type": "string",
                                 "description": "Database template to use",
-                                "enum": ["repositories", "tracks", "linear_projects", "sync_metrics"]
+                                "enum": [
+                                    "repositories",
+                                    "tracks",
+                                    "linear_projects",
+                                    "sync_metrics",
+                                ],
                             },
                             "title": {
                                 "type": "string",
-                                "description": "Custom title for the database"
-                            }
+                                "description": "Custom title for the database",
+                            },
                         },
-                        "required": ["parent_page_id", "template"]
-                    }
+                        "required": ["parent_page_id", "template"],
+                    },
                 ),
             ]
 
         @self.server.call_tool()
-        async def call_tool(name: str, arguments: Dict[str, Any]) -> List[TextContent]:
+        async def call_tool(name: str, arguments: dict[str, Any]) -> list[TextContent]:
             """Handle tool calls."""
             try:
                 if name == "sync_repository":
@@ -201,7 +218,9 @@ class NotionSkillMCPServer:
                         arguments.get("priority"),
                     )
                 elif name == "get_sync_status":
-                    result = await self._get_sync_status(arguments.get("repo_paths", []))
+                    result = await self._get_sync_status(
+                        arguments.get("repo_paths", [])
+                    )
                 elif name == "get_sync_metrics":
                     result = await self._get_sync_metrics(
                         arguments.get("days", 30),
@@ -219,29 +238,20 @@ class NotionSkillMCPServer:
                         arguments.get("title"),
                     )
                 else:
-                    return [TextContent(
-                        type="text",
-                        text=f"Unknown tool: {name}"
-                    )]
+                    return [TextContent(type="text", text=f"Unknown tool: {name}")]
 
-                return [TextContent(
-                    type="text",
-                    text=str(result)
-                )]
+                return [TextContent(type="text", text=str(result))]
 
             except Exception as e:
                 logger.exception(f"Tool {name} failed")
-                return [TextContent(
-                    type="text",
-                    text=f"Error: {str(e)}"
-                )]
+                return [TextContent(type="text", text=f"Error: {e!s}")]
 
     async def _sync_repository(
         self,
         repo_path: str,
         force: bool = False,
         preview: bool = False,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Sync repository to Notion."""
         from .sync_engine import SyncEngine
 
@@ -249,10 +259,9 @@ class NotionSkillMCPServer:
         result = engine.sync_repository(repo_path, force=force, preview=preview)
         return result
 
-    async def _detect_changes(self, repo_path: str) -> Dict[str, Any]:
+    async def _detect_changes(self, repo_path: str) -> dict[str, Any]:
         """Detect changes without syncing."""
         from .sync_engine import SyncEngine
-        from .incremental_sync import IncrementalSyncManager
 
         # Just run change detection
         engine = SyncEngine(config=self.config)
@@ -262,9 +271,9 @@ class NotionSkillMCPServer:
     async def _query_tracks(
         self,
         repo_path: str,
-        status: Optional[str] = None,
-        priority: Optional[str] = None,
-    ) -> List[Dict[str, Any]]:
+        status: str | None = None,
+        priority: str | None = None,
+    ) -> list[dict[str, Any]]:
         """Query tracks from repository."""
         from .track_parser import TrackParser
 
@@ -275,11 +284,13 @@ class NotionSkillMCPServer:
         if status:
             tracks = [t for t in tracks if t.get("status") == status]
         if priority:
-            tracks = [t for t in tracks if t.get("metadata", {}).get("priority") == priority]
+            tracks = [
+                t for t in tracks if t.get("metadata", {}).get("priority") == priority
+            ]
 
         return tracks
 
-    async def _get_sync_status(self, repo_paths: List[str]) -> List[Dict[str, Any]]:
+    async def _get_sync_status(self, repo_paths: list[str]) -> list[dict[str, Any]]:
         """Get sync status for repositories."""
         from .sync_engine import SyncEngine
 
@@ -289,8 +300,8 @@ class NotionSkillMCPServer:
     async def _get_sync_metrics(
         self,
         days: int = 30,
-        repo_path: Optional[str] = None,
-    ) -> Dict[str, Any]:
+        repo_path: str | None = None,
+    ) -> dict[str, Any]:
         """Get sync metrics."""
         from .sync_metrics import MetricsCollector
 
@@ -304,12 +315,12 @@ class NotionSkillMCPServer:
     async def _resolve_conflicts(
         self,
         repo_path: str,
-        strategy: Optional[str] = None,
-    ) -> Dict[str, Any]:
+        strategy: str | None = None,
+    ) -> dict[str, Any]:
         """Resolve conflicts."""
         from .conflict_resolution import ConflictResolver, ConflictStrategy
-        from .track_parser import TrackParser
         from .linear_client import LinearClient
+        from .track_parser import TrackParser
 
         # Get data
         parser = TrackParser(repo_path)
@@ -343,11 +354,11 @@ class NotionSkillMCPServer:
         self,
         parent_page_id: str,
         template: str,
-        title: Optional[str] = None,
-    ) -> Dict[str, Any]:
+        title: str | None = None,
+    ) -> dict[str, Any]:
         """Create Notion database from template."""
-        from .notion_templates import create_database_payload
         from .notion_client import NotionClient
+        from .notion_templates import create_database_payload
 
         notion = NotionClient()
         payload = create_database_payload(parent_page_id, template, title)
@@ -374,7 +385,7 @@ class NotionSkillMCPServer:
             )
 
 
-def create_mcp_server(config: Optional[Dict[str, Any]] = None) -> NotionSkillMCPServer:
+def create_mcp_server(config: dict[str, Any] | None = None) -> NotionSkillMCPServer:
     """Create and configure MCP server."""
     return NotionSkillMCPServer(config)
 

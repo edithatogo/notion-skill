@@ -7,11 +7,13 @@ Handles all interactions with the Notion API including:
 - Batch operations for efficiency
 """
 
-import os
 import logging
-from typing import Optional, Dict, List, Any
-from notion_client import Client
+import os
+from typing import Any
+
 from notion_client.errors import APIResponseError
+
+from notion_client import Client
 
 logger = logging.getLogger(__name__)
 
@@ -19,7 +21,7 @@ logger = logging.getLogger(__name__)
 class NotionClient:
     """Client for interacting with Notion API."""
 
-    def __init__(self, api_key: Optional[str] = None):
+    def __init__(self, api_key: str | None = None):
         """
         Initialize Notion client.
 
@@ -36,9 +38,9 @@ class NotionClient:
     def create_page(
         self,
         parent_database_id: str,
-        properties: Dict[str, Any],
-        children: Optional[List[Dict[str, Any]]] = None,
-    ) -> Dict[str, Any]:
+        properties: dict[str, Any],
+        children: list[dict[str, Any]] | None = None,
+    ) -> dict[str, Any]:
         """
         Create a new page in a Notion database.
 
@@ -71,9 +73,9 @@ class NotionClient:
     def update_page(
         self,
         page_id: str,
-        properties: Optional[Dict[str, Any]] = None,
-        children: Optional[List[Dict[str, Any]]] = None,
-    ) -> Dict[str, Any]:
+        properties: dict[str, Any] | None = None,
+        children: list[dict[str, Any]] | None = None,
+    ) -> dict[str, Any]:
         """
         Update an existing Notion page.
 
@@ -92,9 +94,7 @@ class NotionClient:
             )
 
             if children:
-                self.client.blocks.children.append(
-                    block_id=page_id, children=children
-                )
+                self.client.blocks.children.append(block_id=page_id, children=children)
 
             logger.info(f"Updated page {page_id}")
             return page
@@ -106,9 +106,9 @@ class NotionClient:
     def query_database(
         self,
         database_id: str,
-        filter: Optional[Dict[str, Any]] = None,
-        sorts: Optional[List[Dict[str, Any]]] = None,
-    ) -> List[Dict[str, Any]]:
+        filter: dict[str, Any] | None = None,
+        sorts: list[dict[str, Any]] | None = None,
+    ) -> list[dict[str, Any]]:
         """
         Query a Notion database.
 
@@ -148,7 +148,7 @@ class NotionClient:
 
     def find_page_by_title(
         self, database_id: str, title: str, property_name: str = "Name"
-    ) -> Optional[Dict[str, Any]]:
+    ) -> dict[str, Any] | None:
         """
         Find a page by its title property.
 
@@ -175,8 +175,8 @@ class NotionClient:
     def create_database_entry(
         self,
         database_id: str,
-        properties: Dict[str, Any],
-    ) -> Dict[str, Any]:
+        properties: dict[str, Any],
+    ) -> dict[str, Any]:
         """
         Create a new entry in a Notion database.
 
@@ -194,8 +194,8 @@ class NotionClient:
 
     def batch_update(
         self,
-        updates: List[Dict[str, Any]],
-    ) -> List[Dict[str, Any]]:
+        updates: list[dict[str, Any]],
+    ) -> list[dict[str, Any]]:
         """
         Batch update multiple pages.
 
@@ -219,7 +219,7 @@ class NotionClient:
 
         return results
 
-    def get_database(self, database_id: str) -> Dict[str, Any]:
+    def get_database(self, database_id: str) -> dict[str, Any]:
         """
         Get database metadata.
 

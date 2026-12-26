@@ -8,10 +8,8 @@ Usage:
     python scripts/sync_adapters.py
 """
 
-import os
-import shutil
-from pathlib import Path
 from datetime import datetime
+from pathlib import Path
 
 # Repository root
 ROOT = Path(__file__).parent.parent
@@ -76,17 +74,17 @@ ADAPTERS = {
 def sync_adapter(adapter_key: str, adapter_config: dict) -> bool:
     """Sync skill to a specific adapter."""
     adapter_dir = ADAPTERS_DIR / adapter_key
-    
+
     # Create adapter directory if it doesn't exist
     adapter_dir.mkdir(parents=True, exist_ok=True)
-    
+
     # Copy SKILL.md with adapter-specific name
     dest_file = adapter_dir / adapter_config["config_file"]
-    
+
     try:
         # Read source
         content = SOURCE_SKILL.read_text(encoding="utf-8")
-        
+
         # Add adapter-specific header
         header = f"""---
 name: notion-skill
@@ -97,13 +95,13 @@ source: SKILL.md
 ---
 
 """
-        
+
         # Write to adapter
         dest_file.write_text(header + content, encoding="utf-8")
-        
+
         print(f"✓ Synced to {adapter_config['name']} ({dest_file.name})")
         return True
-        
+
     except Exception as e:
         print(f"✗ Failed to sync to {adapter_config['name']}: {e}")
         return False
@@ -111,33 +109,33 @@ source: SKILL.md
 
 def main():
     print("\n🔄 Syncing Notion Skill to Adapters\n")
-    
+
     if not SOURCE_SKILL.exists():
         print(f"Error: Source file not found: {SOURCE_SKILL}")
         return 1
-    
+
     # Ensure adapters directory exists
     ADAPTERS_DIR.mkdir(parents=True, exist_ok=True)
-    
+
     # Sync to each adapter
     success_count = 0
     for adapter_key, adapter_config in ADAPTERS.items():
         if sync_adapter(adapter_key, adapter_config):
             success_count += 1
-    
+
     print(f"\n✅ Synced {success_count}/{len(ADAPTERS)} adapters")
-    
+
     # Update AGENTS.md metadata
     if SOURCE_AGENTS.exists():
         content = SOURCE_AGENTS.read_text(encoding="utf-8")
         # Update last_synced timestamp
         content = content.replace(
             "last_synced: 2026-02-23",
-            f"last_synced: {datetime.now().strftime('%Y-%m-%d')}"
+            f"last_synced: {datetime.now().strftime('%Y-%m-%d')}",
         )
         SOURCE_AGENTS.write_text(content, encoding="utf-8")
         print("✓ Updated AGENTS.md timestamp")
-    
+
     print("\n✨ Adapter sync complete!\n")
     return 0
 

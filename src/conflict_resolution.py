@@ -8,16 +8,16 @@ Handles conflicts when the same entity is modified in multiple places:
 """
 
 import logging
-from enum import Enum
-from typing import Dict, List, Any, Optional, Callable
 from dataclasses import dataclass
-from datetime import datetime
+from enum import Enum
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
 
 class ConflictStrategy(Enum):
     """Strategy for resolving conflicts."""
+
     GIT_WINS = "git_wins"  # Always use Git/conductor as source of truth
     LINEAR_WINS = "linear_wins"  # Always use Linear as source of truth
     NOTION_WINS = "notion_wins"  # Preserve manual Notion edits
@@ -29,6 +29,7 @@ class ConflictStrategy(Enum):
 
 class ConflictType(Enum):
     """Type of conflict detected."""
+
     STATUS_MISMATCH = "status_mismatch"  # Track status differs
     TITLE_MISMATCH = "title_mismatch"  # Title/name differs
     PRIORITY_MISMATCH = "priority_mismatch"  # Priority differs
@@ -41,23 +42,25 @@ class ConflictType(Enum):
 @dataclass
 class Conflict:
     """Represents a single conflict."""
+
     conflict_type: ConflictType
     entity_type: str  # "track", "issue", "repository"
     entity_id: str
-    source_a: Dict[str, Any]  # e.g., Git/conductor
-    source_b: Dict[str, Any]  # e.g., Linear
-    source_a_updated: Optional[str]
-    source_b_updated: Optional[str]
-    suggested_resolution: Optional[ConflictStrategy] = None
+    source_a: dict[str, Any]  # e.g., Git/conductor
+    source_b: dict[str, Any]  # e.g., Linear
+    source_a_updated: str | None
+    source_b_updated: str | None
+    suggested_resolution: ConflictStrategy | None = None
     notes: str = ""
 
 
 @dataclass
 class ConflictResolution:
     """Result of conflict resolution."""
+
     conflict: Conflict
     strategy_used: ConflictStrategy
-    resolved_value: Dict[str, Any]
+    resolved_value: dict[str, Any]
     success: bool
     message: str
 
@@ -65,7 +68,9 @@ class ConflictResolution:
 class ConflictResolver:
     """Resolves conflicts between data sources."""
 
-    def __init__(self, default_strategy: ConflictStrategy = ConflictStrategy.NEWEST_WINS):
+    def __init__(
+        self, default_strategy: ConflictStrategy = ConflictStrategy.NEWEST_WINS
+    ):
         """
         Initialize conflict resolver.
 
@@ -73,8 +78,8 @@ class ConflictResolver:
             default_strategy: Default strategy to use when no specific rule applies
         """
         self.default_strategy = default_strategy
-        self.custom_rules: Dict[str, ConflictStrategy] = {}
-        self.resolution_history: List[ConflictResolution] = []
+        self.custom_rules: dict[str, ConflictStrategy] = {}
+        self.resolution_history: list[ConflictResolution] = []
 
     def set_strategy(self, entity_type: str, strategy: ConflictStrategy):
         """
@@ -89,10 +94,10 @@ class ConflictResolver:
 
     def detect_conflicts(
         self,
-        tracks: List[Dict[str, Any]],
-        linear_issues: List[Dict[str, Any]],
-        notion_data: Optional[Dict[str, Any]] = None,
-    ) -> List[Conflict]:
+        tracks: list[dict[str, Any]],
+        linear_issues: list[dict[str, Any]],
+        notion_data: dict[str, Any] | None = None,
+    ) -> list[Conflict]:
         """
         Detect conflicts between sources.
 
@@ -114,12 +119,16 @@ class ConflictResolver:
         for track_name, track in track_map.items():
             if track_name in issue_map:
                 issue = issue_map[track_name]
-                track_conflicts = self._compare_track_and_issue(track_name, track, issue)
+                track_conflicts = self._compare_track_and_issue(
+                    track_name, track, issue
+                )
                 conflicts.extend(track_conflicts)
 
         # Detect Notion conflicts if provided
         if notion_data:
-            notion_conflicts = self._detect_notion_conflicts(tracks, linear_issues, notion_data)
+            notion_conflicts = self._detect_notion_conflicts(
+                tracks, linear_issues, notion_data
+            )
             conflicts.extend(notion_conflicts)
 
         logger.info(f"Detected {len(conflicts)} conflicts")
@@ -128,9 +137,9 @@ class ConflictResolver:
     def _compare_track_and_issue(
         self,
         name: str,
-        track: Dict[str, Any],
-        issue: Dict[str, Any],
-    ) -> List[Conflict]:
+        track: dict[str, Any],
+        issue: dict[str, Any],
+    ) -> list[Conflict]:
         """Compare a track with a Linear issue."""
         conflicts = []
 
@@ -138,41 +147,53 @@ class ConflictResolver:
         track_status = track.get("status", "unknown")
         issue_status = issue.get("state", {}).get("name", "unknown")
         if self._statuses_differ(track_status, issue_status):
-            conflicts.append(Conflict(
-                conflict_type=ConflictType.STATUS_MISMATCH,
-                entity_type="track_issue",
-                entity_id=name,
-                source_a={"name": name, "status": track_status, "source": "git"},
-                source_b={"name": name, "status": issue_status, "source": "linear"},
-                source_a_updated=track.get("completed_date"),
-                source_b_updated=issue.get("completedAt") or issue.get("updatedAt"),
-                suggested_resolution=self._suggest_status_resolution(track, issue),
-                notes=f"Track status '{track_status}' vs Linear status '{issue_status}'"
-            ))
+            conflicts.append(
+                Conflict(
+                    conflict_type=ConflictType.STATUS_MISMATCH,
+                    entity_type="track_issue",
+                    entity_id=name,
+                    source_a={"name": name, "status": track_status, "source": "git"},
+                    source_b={"name": name, "status": issue_status, "source": "linear"},
+                    source_a_updated=track.get("completed_date"),
+                    source_b_updated=issue.get("completedAt") or issue.get("updatedAt"),
+                    suggested_resolution=self._suggest_status_resolution(track, issue),
+                    notes=f"Track status '{track_status}' vs Linear status '{issue_status}'",
+                )
+            )
 
         # Priority conflict
         track_priority = track.get("metadata", {}).get("priority", "P2")
         issue_priority = self._linear_priority_to_string(issue.get("priority"))
         if track_priority != issue_priority:
-            conflicts.append(Conflict(
-                conflict_type=ConflictType.PRIORITY_MISMATCH,
-                entity_type="track_issue",
-                entity_id=name,
-                source_a={"name": name, "priority": track_priority, "source": "git"},
-                source_b={"name": name, "priority": issue_priority, "source": "linear"},
-                source_a_updated=track.get("completed_date"),
-                source_b_updated=issue.get("updatedAt"),
-                notes=f"Track priority '{track_priority}' vs Linear priority '{issue_priority}'"
-            ))
+            conflicts.append(
+                Conflict(
+                    conflict_type=ConflictType.PRIORITY_MISMATCH,
+                    entity_type="track_issue",
+                    entity_id=name,
+                    source_a={
+                        "name": name,
+                        "priority": track_priority,
+                        "source": "git",
+                    },
+                    source_b={
+                        "name": name,
+                        "priority": issue_priority,
+                        "source": "linear",
+                    },
+                    source_a_updated=track.get("completed_date"),
+                    source_b_updated=issue.get("updatedAt"),
+                    notes=f"Track priority '{track_priority}' vs Linear priority '{issue_priority}'",
+                )
+            )
 
         return conflicts
 
     def _detect_notion_conflicts(
         self,
-        tracks: List[Dict[str, Any]],
-        linear_issues: List[Dict[str, Any]],
-        notion_data: Dict[str, Any],
-    ) -> List[Conflict]:
+        tracks: list[dict[str, Any]],
+        linear_issues: list[dict[str, Any]],
+        notion_data: dict[str, Any],
+    ) -> list[Conflict]:
         """Detect conflicts with Notion data."""
         conflicts = []
 
@@ -191,17 +212,19 @@ class ConflictResolver:
                 if notion_updated and track_updated:
                     if notion_updated > track_updated:
                         # Notion was updated after the track
-                        conflicts.append(Conflict(
-                            conflict_type=ConflictType.MODIFIED_CONCURRENTLY,
-                            entity_type="track_notion",
-                            entity_id=track_name,
-                            source_a=track,
-                            source_b=notion_track,
-                            source_a_updated=track_updated,
-                            source_b_updated=notion_updated,
-                            suggested_resolution=ConflictStrategy.MANUAL,
-                            notes="Notion was manually edited after last sync"
-                        ))
+                        conflicts.append(
+                            Conflict(
+                                conflict_type=ConflictType.MODIFIED_CONCURRENTLY,
+                                entity_type="track_notion",
+                                entity_id=track_name,
+                                source_a=track,
+                                source_b=notion_track,
+                                source_a_updated=track_updated,
+                                source_b_updated=notion_updated,
+                                suggested_resolution=ConflictStrategy.MANUAL,
+                                notes="Notion was manually edited after last sync",
+                            )
+                        )
 
         return conflicts
 
@@ -216,13 +239,13 @@ class ConflictResolver:
             Resolution result
         """
         # Get strategy for this entity type
-        strategy = self.custom_rules.get(
-            conflict.entity_type,
-            self.default_strategy
-        )
+        strategy = self.custom_rules.get(conflict.entity_type, self.default_strategy)
 
         # Use suggested resolution if available and not MANUAL
-        if conflict.suggested_resolution and conflict.suggested_resolution != ConflictStrategy.MANUAL:
+        if (
+            conflict.suggested_resolution
+            and conflict.suggested_resolution != ConflictStrategy.MANUAL
+        ):
             strategy = conflict.suggested_resolution
 
         try:
@@ -246,7 +269,7 @@ class ConflictResolver:
                     strategy_used=strategy,
                     resolved_value={},
                     success=False,
-                    message=f"Unknown strategy: {strategy}"
+                    message=f"Unknown strategy: {strategy}",
                 )
 
             self.resolution_history.append(resolved)
@@ -260,7 +283,7 @@ class ConflictResolver:
                 strategy_used=strategy,
                 resolved_value={},
                 success=False,
-                message=f"Resolution failed: {str(e)}"
+                message=f"Resolution failed: {e!s}",
             )
 
     def _resolve_git_wins(self, conflict: Conflict) -> ConflictResolution:
@@ -270,7 +293,7 @@ class ConflictResolver:
             strategy_used=ConflictStrategy.GIT_WINS,
             resolved_value=conflict.source_a,
             success=True,
-            message="Using Git/conductor value"
+            message="Using Git/conductor value",
         )
 
     def _resolve_linear_wins(self, conflict: Conflict) -> ConflictResolution:
@@ -280,7 +303,7 @@ class ConflictResolver:
             strategy_used=ConflictStrategy.LINEAR_WINS,
             resolved_value=conflict.source_b,
             success=True,
-            message="Using Linear value"
+            message="Using Linear value",
         )
 
     def _resolve_notion_wins(self, conflict: Conflict) -> ConflictResolution:
@@ -291,7 +314,7 @@ class ConflictResolver:
             strategy_used=ConflictStrategy.NOTION_WINS,
             resolved_value=conflict.source_b,
             success=True,
-            message="Preserving manual Notion edit"
+            message="Preserving manual Notion edit",
         )
 
     def _resolve_newest_wins(self, conflict: Conflict) -> ConflictResolution:
@@ -305,7 +328,7 @@ class ConflictResolver:
                 strategy_used=ConflictStrategy.NEWEST_WINS,
                 resolved_value=conflict.source_a,
                 success=True,
-                message=f"Source A is newer ({a_updated})"
+                message=f"Source A is newer ({a_updated})",
             )
         else:
             return ConflictResolution(
@@ -313,7 +336,7 @@ class ConflictResolver:
                 strategy_used=ConflictStrategy.NEWEST_WINS,
                 resolved_value=conflict.source_b,
                 success=True,
-                message=f"Source B is newer ({b_updated})"
+                message=f"Source B is newer ({b_updated})",
             )
 
     def _resolve_oldest_wins(self, conflict: Conflict) -> ConflictResolution:
@@ -327,7 +350,7 @@ class ConflictResolver:
                 strategy_used=ConflictStrategy.OLDEST_WINS,
                 resolved_value=conflict.source_a,
                 success=True,
-                message=f"Source A is older ({a_updated})"
+                message=f"Source A is older ({a_updated})",
             )
         else:
             return ConflictResolution(
@@ -335,7 +358,7 @@ class ConflictResolver:
                 strategy_used=ConflictStrategy.OLDEST_WINS,
                 resolved_value=conflict.source_b,
                 success=True,
-                message=f"Source B is older ({b_updated})"
+                message=f"Source B is older ({b_updated})",
             )
 
     def _resolve_merge(self, conflict: Conflict) -> ConflictResolution:
@@ -349,7 +372,9 @@ class ConflictResolver:
                     merged[key] = conflict.source_a[key]
                 else:
                     # Conflict - use newer
-                    if (conflict.source_a_updated or "") >= (conflict.source_b_updated or ""):
+                    if (conflict.source_a_updated or "") >= (
+                        conflict.source_b_updated or ""
+                    ):
                         merged[key] = conflict.source_a.get(key)
                     else:
                         merged[key] = conflict.source_b.get(key)
@@ -363,7 +388,7 @@ class ConflictResolver:
             strategy_used=ConflictStrategy.MERGE,
             resolved_value=merged,
             success=True,
-            message="Merged values from both sources"
+            message="Merged values from both sources",
         )
 
     def _flag_for_manual_review(self, conflict: Conflict) -> ConflictResolution:
@@ -373,14 +398,14 @@ class ConflictResolver:
             strategy_used=ConflictStrategy.MANUAL,
             resolved_value={},
             success=False,
-            message="Requires manual review"
+            message="Requires manual review",
         )
 
     def _suggest_status_resolution(
         self,
-        track: Dict[str, Any],
-        issue: Dict[str, Any],
-    ) -> Optional[ConflictStrategy]:
+        track: dict[str, Any],
+        issue: dict[str, Any],
+    ) -> ConflictStrategy | None:
         """Suggest the best resolution for a status conflict."""
         track_status = track.get("status", "")
         issue_status = issue.get("state", {}).get("name", "")
@@ -391,7 +416,10 @@ class ConflictResolver:
                 return None  # No real conflict
 
         # If track is complete but Linear isn't, trust track
-        if track_status == "complete" and issue_status.lower() not in ["done", "complete"]:
+        if track_status == "complete" and issue_status.lower() not in [
+            "done",
+            "complete",
+        ]:
             return ConflictStrategy.GIT_WINS
 
         # If Linear is done but track isn't, trust Linear
@@ -415,7 +443,7 @@ class ConflictResolver:
 
         return True
 
-    def _linear_priority_to_string(self, priority: Optional[int]) -> str:
+    def _linear_priority_to_string(self, priority: int | None) -> str:
         """Convert Linear priority number to string."""
         priority_map = {
             0: "No priority",
@@ -430,18 +458,26 @@ class ConflictResolver:
             return "P2"
         return f"P{priority}" if priority <= 4 else "P2"
 
-    def get_resolution_report(self) -> Dict[str, Any]:
+    def get_resolution_report(self) -> dict[str, Any]:
         """Generate a report of all resolutions."""
         successful = [r for r in self.resolution_history if r.success]
         failed = [r for r in self.resolution_history if not r.success]
-        manual = [r for r in self.resolution_history if r.strategy_used == ConflictStrategy.MANUAL]
+        manual = [
+            r
+            for r in self.resolution_history
+            if r.strategy_used == ConflictStrategy.MANUAL
+        ]
 
         return {
             "total_conflicts": len(self.resolution_history),
             "resolved": len(successful),
             "failed": len(failed),
             "manual_review_required": len(manual),
-            "success_rate": len(successful) / len(self.resolution_history) if self.resolution_history else 1.0,
+            "success_rate": (
+                len(successful) / len(self.resolution_history)
+                if self.resolution_history
+                else 1.0
+            ),
             "failed_resolutions": [
                 {
                     "entity": r.conflict.entity_id,

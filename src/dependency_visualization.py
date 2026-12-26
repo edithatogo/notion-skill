@@ -5,9 +5,9 @@ Generates visual dependency graphs for tracks using Mermaid.js format.
 """
 
 import logging
-from typing import Dict, List, Any, Optional, Set
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -15,13 +15,14 @@ logger = logging.getLogger(__name__)
 @dataclass
 class TrackNode:
     """Represents a track in the dependency graph."""
+
     id: str
     name: str
     status: str
     priority: str
     phase: int
-    dependencies: List[str]
-    dependents: List[str]
+    dependencies: list[str]
+    dependents: list[str]
 
 
 class DependencyGraph:
@@ -29,9 +30,9 @@ class DependencyGraph:
 
     def __init__(self):
         """Initialize dependency graph generator."""
-        self.tracks: Dict[str, TrackNode] = {}
+        self.tracks: dict[str, TrackNode] = {}
 
-    def add_track(self, track: Dict[str, Any]):
+    def add_track(self, track: dict[str, Any]):
         """
         Add a track to the graph.
 
@@ -40,7 +41,7 @@ class DependencyGraph:
         """
         track_id = track.get("name", "")
         dependencies = track.get("metadata", {}).get("dependencies", [])
-        
+
         self.tracks[track_id] = TrackNode(
             id=track_id,
             name=track.get("name", ""),
@@ -56,7 +57,7 @@ class DependencyGraph:
             if dep_id in self.tracks:
                 self.tracks[dep_id].dependents.append(track_id)
 
-    def build_from_tracks(self, tracks: List[Dict[str, Any]]):
+    def build_from_tracks(self, tracks: list[dict[str, Any]]):
         """
         Build graph from list of tracks.
 
@@ -93,8 +94,8 @@ class DependencyGraph:
             safe_id = self._safe_id(track_id)
             label = f"{node.name}\\n[{node.priority}] {node.status}"
             style = status_styles.get(node.status, status_styles["planning"])
-            
-            lines.append(f"    {safe_id}[\"{label}\"]")
+
+            lines.append(f'    {safe_id}["{label}"]')
             lines.append(f"    style {safe_id} {style}")
 
         lines.append("")
@@ -126,7 +127,7 @@ class DependencyGraph:
         ]
 
         # Group tracks by phase
-        phase_tracks: Dict[int, List[TrackNode]] = {}
+        phase_tracks: dict[int, list[TrackNode]] = {}
         for node in self.tracks.values():
             phase = node.phase
             if phase not in phase_tracks:
@@ -137,7 +138,7 @@ class DependencyGraph:
         for phase in sorted(phase_tracks.keys()):
             if phase > 1:
                 lines.append(f"    section Phase {phase}")
-            
+
             for node in phase_tracks[phase]:
                 safe_id = self._safe_id(node.name)
                 status = "done" if node.status == "complete" else "active"
@@ -161,7 +162,7 @@ class DependencyGraph:
         ]
 
         # Group by phase
-        phase_tracks: Dict[int, List[TrackNode]] = {}
+        phase_tracks: dict[int, list[TrackNode]] = {}
         for node in self.tracks.values():
             phase = node.phase
             if phase not in phase_tracks:
@@ -188,7 +189,7 @@ class DependencyGraph:
 
         return "\n".join(lines)
 
-    def find_critical_path(self) -> List[str]:
+    def find_critical_path(self) -> list[str]:
         """
         Find the critical path (longest dependency chain).
 
@@ -203,18 +204,17 @@ class DependencyGraph:
         def dfs(track_id: str) -> int:
             if track_id in visited:
                 return 0
-            
+
             visited.add(track_id)
             node = self.tracks.get(track_id)
-            
+
             if not node:
                 return 0
 
             max_depth = 0
             for dep_id in node.dependencies:
                 depth = dfs(dep_id)
-                if depth > max_depth:
-                    max_depth = depth
+                max_depth = max(max_depth, depth)
 
             current_path = path + [track_id]
             if len(current_path) > len(critical_path):
@@ -228,7 +228,7 @@ class DependencyGraph:
 
         return critical_path
 
-    def find_blockers(self) -> List[Dict[str, Any]]:
+    def find_blockers(self) -> list[dict[str, Any]]:
         """
         Find tracks that are blocking others.
 
@@ -240,19 +240,21 @@ class DependencyGraph:
         for track_id, node in self.tracks.items():
             if node.status not in ["complete", "done"]:
                 if node.dependents:
-                    blockers.append({
-                        "track_id": track_id,
-                        "track_name": node.name,
-                        "status": node.status,
-                        "blocking": node.dependents,
-                        "blocking_count": len(node.dependents),
-                    })
+                    blockers.append(
+                        {
+                            "track_id": track_id,
+                            "track_name": node.name,
+                            "status": node.status,
+                            "blocking": node.dependents,
+                            "blocking_count": len(node.dependents),
+                        }
+                    )
 
         # Sort by number of blocked tracks
         blockers.sort(key=lambda x: x["blocking_count"], reverse=True)
         return blockers
 
-    def get_dependency_stats(self) -> Dict[str, Any]:
+    def get_dependency_stats(self) -> dict[str, Any]:
         """
         Get dependency statistics.
 
@@ -261,24 +263,25 @@ class DependencyGraph:
         """
         total_tracks = len(self.tracks)
         total_deps = sum(len(node.dependencies) for node in self.tracks.values())
-        
+
         # Find tracks with no dependencies
         independent = [
-            tid for tid, node in self.tracks.items()
-            if not node.dependencies
+            tid for tid, node in self.tracks.items() if not node.dependencies
         ]
-        
+
         # Find tracks with most dependencies
         most_deps = max(
             self.tracks.items(),
             key=lambda x: len(x[1].dependencies),
-            default=(None, None)
+            default=(None, None),
         )
 
         return {
             "total_tracks": total_tracks,
             "total_dependencies": total_deps,
-            "average_deps_per_track": total_deps / total_tracks if total_tracks > 0 else 0,
+            "average_deps_per_track": (
+                total_deps / total_tracks if total_tracks > 0 else 0
+            ),
             "independent_tracks": len(independent),
             "most_dependencies": {
                 "track": most_deps[0],
@@ -329,12 +332,14 @@ class DependencyGraph:
         ]
 
         if blockers:
-            lines.extend([
-                "## ⚠️ Blockers",
-                "",
-                "These tracks are blocking others:",
-                "",
-            ])
+            lines.extend(
+                [
+                    "## ⚠️ Blockers",
+                    "",
+                    "These tracks are blocking others:",
+                    "",
+                ]
+            )
             for blocker in blockers[:5]:  # Top 5
                 lines.append(
                     f"- **{blocker['track_name']}** ({blocker['status']}) "
@@ -343,19 +348,23 @@ class DependencyGraph:
             lines.append("")
 
         if critical_path:
-            lines.extend([
-                "## Critical Path",
-                "",
-                "Longest dependency chain:",
-                "",
-                " → ".join(critical_path),
-                "",
-            ])
+            lines.extend(
+                [
+                    "## Critical Path",
+                    "",
+                    "Longest dependency chain:",
+                    "",
+                    " → ".join(critical_path),
+                    "",
+                ]
+            )
 
         return "\n".join(lines)
 
 
-def generate_dependency_visualization(tracks: List[Dict[str, Any]], output_file: Optional[str] = None) -> str:
+def generate_dependency_visualization(
+    tracks: list[dict[str, Any]], output_file: str | None = None
+) -> str:
     """
     Generate dependency visualization for tracks.
 
@@ -368,11 +377,11 @@ def generate_dependency_visualization(tracks: List[Dict[str, Any]], output_file:
     """
     graph = DependencyGraph()
     graph.build_from_tracks(tracks)
-    
+
     report = graph.generate_markdown_report()
-    
+
     if output_file:
         Path(output_file).write_text(report, encoding="utf-8")
         logger.info(f"Dependency report written to {output_file}")
-    
+
     return report

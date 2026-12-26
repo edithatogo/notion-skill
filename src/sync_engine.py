@@ -9,25 +9,25 @@ Orchestrates the synchronization between:
 Supports incremental sync with change detection.
 """
 
-import os
 import logging
-from typing import Dict, List, Any, Optional
+import os
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 
 # Support both relative and absolute imports
 try:
-    from .notion_client import NotionClient
-    from .linear_client import LinearClient
     from .git_analyzer import GitAnalyzer
+    from .incremental_sync import ChangeSet, IncrementalSyncManager, SyncState
+    from .linear_client import LinearClient
+    from .notion_client import NotionClient
     from .track_parser import TrackParser
-    from .incremental_sync import IncrementalSyncManager, SyncState, ChangeSet
 except ImportError:
-    from notion_client import NotionClient
-    from linear_client import LinearClient
     from git_analyzer import GitAnalyzer
+    from incremental_sync import ChangeSet, IncrementalSyncManager
+    from linear_client import LinearClient
+    from notion_client import NotionClient
     from track_parser import TrackParser
-    from incremental_sync import IncrementalSyncManager, SyncState, ChangeSet
 
 logger = logging.getLogger(__name__)
 
@@ -37,9 +37,9 @@ class SyncEngine:
 
     def __init__(
         self,
-        notion_client: Optional[NotionClient] = None,
-        linear_client: Optional[LinearClient] = None,
-        config: Optional[Dict[str, Any]] = None,
+        notion_client: NotionClient | None = None,
+        linear_client: LinearClient | None = None,
+        config: dict[str, Any] | None = None,
     ):
         """
         Initialize sync engine.
@@ -57,17 +57,14 @@ class SyncEngine:
         )
 
         # Database IDs from config or environment
-        self.repositories_db_id = (
-            config.get("repositories_db_id")
-            or os.getenv("NOTION_REPOSITORIES_DB_ID")
+        self.repositories_db_id = config.get("repositories_db_id") or os.getenv(
+            "NOTION_REPOSITORIES_DB_ID"
         )
-        self.tracks_db_id = (
-            config.get("tracks_db_id")
-            or os.getenv("NOTION_TRACKS_DB_ID")
+        self.tracks_db_id = config.get("tracks_db_id") or os.getenv(
+            "NOTION_TRACKS_DB_ID"
         )
-        self.linear_projects_db_id = (
-            config.get("linear_projects_db_id")
-            or os.getenv("NOTION_LINEAR_PROJECTS_DB_ID")
+        self.linear_projects_db_id = config.get("linear_projects_db_id") or os.getenv(
+            "NOTION_LINEAR_PROJECTS_DB_ID"
         )
 
     def sync_repository(
@@ -75,7 +72,7 @@ class SyncEngine:
         repo_path: str,
         force: bool = False,
         preview: bool = False,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """
         Sync a complete repository to Notion.
 
@@ -106,12 +103,16 @@ class SyncEngine:
             logger.info("Step 1: Analyzing repository...")
             git_analyzer = GitAnalyzer(str(repo_path))
             repo_metadata = git_analyzer.get_repository_metadata()
-            recent_commits = git_analyzer.get_recent_commits(50)  # Get more for change detection
-            result["steps"].append({
-                "name": "Repository Analysis",
-                "status": "complete",
-                "data": repo_metadata,
-            })
+            recent_commits = git_analyzer.get_recent_commits(
+                50
+            )  # Get more for change detection
+            result["steps"].append(
+                {
+                    "name": "Repository Analysis",
+                    "status": "complete",
+                    "data": repo_metadata,
+                }
+            )
 
             # Step 2: Parse conductor tracks
             logger.info("Step 2: Parsing conductor tracks...")
@@ -120,15 +121,17 @@ class SyncEngine:
             archived_tracks = track_parser.parse_all_archived_tracks()
             track_summary = track_parser.get_track_summary()
             all_tracks = tracks + archived_tracks
-            result["steps"].append({
-                "name": "Track Parsing",
-                "status": "complete",
-                "data": {
-                    "active_tracks": len(tracks),
-                    "archived_tracks": len(archived_tracks),
-                    "summary": track_summary,
-                },
-            })
+            result["steps"].append(
+                {
+                    "name": "Track Parsing",
+                    "status": "complete",
+                    "data": {
+                        "active_tracks": len(tracks),
+                        "archived_tracks": len(archived_tracks),
+                        "summary": track_summary,
+                    },
+                }
+            )
 
             # Step 3: Find matching Linear project
             logger.info("Step 3: Finding Linear project...")
@@ -138,14 +141,18 @@ class SyncEngine:
             if linear_project:
                 linear_project_id = linear_project["id"]
                 linear_issues = self.linear.get_issues(project_id=linear_project["id"])
-            result["steps"].append({
-                "name": "Linear Integration",
-                "status": "complete",
-                "data": {
-                    "linear_project": linear_project.get("name") if linear_project else None,
-                    "issue_count": len(linear_issues),
-                },
-            })
+            result["steps"].append(
+                {
+                    "name": "Linear Integration",
+                    "status": "complete",
+                    "data": {
+                        "linear_project": (
+                            linear_project.get("name") if linear_project else None
+                        ),
+                        "issue_count": len(linear_issues),
+                    },
+                }
+            )
 
             # Step 4: Detect changes (incremental sync)
             logger.info("Step 4: Detecting changes...")
@@ -175,21 +182,25 @@ class SyncEngine:
                     logger.info(f"Skipping sync: {skip_reason}")
                     result["sync_skipped"] = True
                     result["skip_reason"] = skip_reason
-                    result["steps"].append({
-                        "name": "Change Detection",
-                        "status": "complete",
-                        "data": {"skipped": True, "reason": skip_reason},
-                    })
+                    result["steps"].append(
+                        {
+                            "name": "Change Detection",
+                            "status": "complete",
+                            "data": {"skipped": True, "reason": skip_reason},
+                        }
+                    )
                     return result
 
             # Show preview if requested
             if preview:
                 result["preview"] = self.incremental_manager.get_sync_preview(changes)
-                result["steps"].append({
-                    "name": "Preview Mode",
-                    "status": "complete",
-                    "data": {"preview_only": True},
-                })
+                result["steps"].append(
+                    {
+                        "name": "Preview Mode",
+                        "status": "complete",
+                        "data": {"preview_only": True},
+                    }
+                )
                 return result
 
             result["sync_mode"] = "full" if not changes.has_changes else "incremental"
@@ -202,15 +213,17 @@ class SyncEngine:
                 linear_project=linear_project,
                 linear_issues=linear_issues,
             )
-            result["steps"].append({
-                "name": "Notion Sync",
-                "status": "complete",
-                "data": {
-                    "page_id": notion_page.get("id") if notion_page else None,
-                    "page_url": notion_page.get("url") if notion_page else None,
-                    "mode": result["sync_mode"],
-                },
-            })
+            result["steps"].append(
+                {
+                    "name": "Notion Sync",
+                    "status": "complete",
+                    "data": {
+                        "page_id": notion_page.get("id") if notion_page else None,
+                        "page_url": notion_page.get("url") if notion_page else None,
+                        "mode": result["sync_mode"],
+                    },
+                }
+            )
 
             # Save sync state
             sync_state = self.incremental_manager.create_sync_state(
@@ -219,7 +232,9 @@ class SyncEngine:
                 commits=recent_commits,
                 linear_issues=linear_issues,
                 linear_project_id=linear_project_id,
-                notion_page_ids={"repository": notion_page["id"]} if notion_page else {},
+                notion_page_ids=(
+                    {"repository": notion_page["id"]} if notion_page else {}
+                ),
                 sync_stats=result,
             )
             self.incremental_manager.save_sync_state(str(repo_path), sync_state)
@@ -228,7 +243,9 @@ class SyncEngine:
                 "repository_name": repo_metadata.get("name"),
                 "total_tracks": track_summary.get("total_tracks", 0),
                 "completed_tracks": track_summary.get("completed_tracks", 0),
-                "linear_project": linear_project.get("name") if linear_project else "Not linked",
+                "linear_project": (
+                    linear_project.get("name") if linear_project else "Not linked"
+                ),
                 "notion_page": notion_page.get("url") if notion_page else "Not created",
                 "sync_mode": result["sync_mode"],
                 "changes_synced": changes.summary,
@@ -247,7 +264,7 @@ class SyncEngine:
         self,
         repo_name: str,
         repo_path: Path,
-    ) -> Optional[Dict[str, Any]]:
+    ) -> dict[str, Any] | None:
         """
         Find matching Linear project for a repository.
 
@@ -262,6 +279,7 @@ class SyncEngine:
         config_file = repo_path / ".notion-sync.json"
         if config_file.exists():
             import json
+
             with open(config_file, "r") as f:
                 config = json.load(f)
                 if config.get("linearProjectId"):
@@ -283,11 +301,11 @@ class SyncEngine:
 
     def _sync_to_notion_incremental(
         self,
-        repo_metadata: Dict[str, Any],
+        repo_metadata: dict[str, Any],
         changes: "ChangeSet",
-        linear_project: Optional[Dict[str, Any]],
-        linear_issues: List[Dict[str, Any]],
-    ) -> Optional[Dict[str, Any]]:
+        linear_project: dict[str, Any] | None,
+        linear_issues: list[dict[str, Any]],
+    ) -> dict[str, Any] | None:
         """
         Sync data to Notion incrementally (only changed items).
 
@@ -312,11 +330,11 @@ class SyncEngine:
 
         # Prepare properties (same as full sync)
         properties = {
-            "Name": {
-                "title": [{"text": {"content": repo_metadata.get("name", "")}}]
-            },
+            "Name": {"title": [{"text": {"content": repo_metadata.get("name", "")}}]},
             "Description": {
-                "rich_text": [{"text": {"content": repo_metadata.get("description", "")}}]
+                "rich_text": [
+                    {"text": {"content": repo_metadata.get("description", "")}}
+                ]
             },
             "Path": {
                 "rich_text": [{"text": {"content": repo_metadata.get("path", "")}}]
@@ -325,25 +343,27 @@ class SyncEngine:
                 "select": {"name": repo_metadata.get("primary_language", "Unknown")}
             },
             "Last Commit": {
-                "date": {"start": repo_metadata.get("last_commit_date")[:10]}
-                if repo_metadata.get("last_commit_date")
-                else None
+                "date": (
+                    {"start": repo_metadata.get("last_commit_date")[:10]}
+                    if repo_metadata.get("last_commit_date")
+                    else None
+                )
             },
             "Last Commit Author": {
-                "rich_text": [{"text": {"content": repo_metadata.get("last_commit_author", "")}}]
+                "rich_text": [
+                    {"text": {"content": repo_metadata.get("last_commit_author", "")}}
+                ]
             },
             "Last Commit Message": {
-                "rich_text": [{"text": {"content": repo_metadata.get("last_commit_message", "")}}]
+                "rich_text": [
+                    {"text": {"content": repo_metadata.get("last_commit_message", "")}}
+                ]
             },
-            "Has Conductor": {
-                "checkbox": repo_metadata.get("has_conductor", False)
-            },
+            "Has Conductor": {"checkbox": repo_metadata.get("has_conductor", False)},
             "Track Count": {
                 "number": len(changes.new_tracks) + len(changes.updated_tracks)
             },
-            "Status": {
-                "select": {"name": "Active"}
-            },
+            "Status": {"select": {"name": "Active"}},
         }
 
         # Add Linear project relation if linked
@@ -353,9 +373,7 @@ class SyncEngine:
                 linear_project.get("name", ""),
             )
             if linear_page:
-                properties["Linear Project"] = {
-                    "relation": [{"id": linear_page["id"]}]
-                }
+                properties["Linear Project"] = {"relation": [{"id": linear_page["id"]}]}
 
         # Create or update page
         if existing_page:
@@ -376,12 +394,16 @@ class SyncEngine:
             # Sync new tracks
             if changes.new_tracks:
                 logger.info(f"Syncing {len(changes.new_tracks)} new tracks...")
-                self._sync_tracks_to_notion(changes.new_tracks, page["id"], operation="create")
+                self._sync_tracks_to_notion(
+                    changes.new_tracks, page["id"], operation="create"
+                )
 
             # Sync updated tracks
             if changes.updated_tracks:
                 logger.info(f"Syncing {len(changes.updated_tracks)} updated tracks...")
-                self._sync_tracks_to_notion(changes.updated_tracks, page["id"], operation="update")
+                self._sync_tracks_to_notion(
+                    changes.updated_tracks, page["id"], operation="update"
+                )
 
             # Handle deleted tracks
             if changes.deleted_tracks:
@@ -402,12 +424,12 @@ class SyncEngine:
 
     def _sync_to_notion(
         self,
-        repo_metadata: Dict[str, Any],
-        tracks: List[Dict[str, Any]],
-        linear_project: Optional[Dict[str, Any]],
-        linear_issues: List[Dict[str, Any]],
-        recent_commits: List[Dict[str, Any]],
-    ) -> Optional[Dict[str, Any]]:
+        repo_metadata: dict[str, Any],
+        tracks: list[dict[str, Any]],
+        linear_project: dict[str, Any] | None,
+        linear_issues: list[dict[str, Any]],
+        recent_commits: list[dict[str, Any]],
+    ) -> dict[str, Any] | None:
         """
         Sync data to Notion (full sync - legacy method).
 
@@ -433,11 +455,11 @@ class SyncEngine:
 
         # Prepare properties
         properties = {
-            "Name": {
-                "title": [{"text": {"content": repo_metadata.get("name", "")}}]
-            },
+            "Name": {"title": [{"text": {"content": repo_metadata.get("name", "")}}]},
             "Description": {
-                "rich_text": [{"text": {"content": repo_metadata.get("description", "")}}]
+                "rich_text": [
+                    {"text": {"content": repo_metadata.get("description", "")}}
+                ]
             },
             "Path": {
                 "rich_text": [{"text": {"content": repo_metadata.get("path", "")}}]
@@ -446,25 +468,25 @@ class SyncEngine:
                 "select": {"name": repo_metadata.get("primary_language", "Unknown")}
             },
             "Last Commit": {
-                "date": {"start": repo_metadata.get("last_commit_date")[:10]}
-                if repo_metadata.get("last_commit_date")
-                else None
+                "date": (
+                    {"start": repo_metadata.get("last_commit_date")[:10]}
+                    if repo_metadata.get("last_commit_date")
+                    else None
+                )
             },
             "Last Commit Author": {
-                "rich_text": [{"text": {"content": repo_metadata.get("last_commit_author", "")}}]
+                "rich_text": [
+                    {"text": {"content": repo_metadata.get("last_commit_author", "")}}
+                ]
             },
             "Last Commit Message": {
-                "rich_text": [{"text": {"content": repo_metadata.get("last_commit_message", "")}}]
+                "rich_text": [
+                    {"text": {"content": repo_metadata.get("last_commit_message", "")}}
+                ]
             },
-            "Has Conductor": {
-                "checkbox": repo_metadata.get("has_conductor", False)
-            },
-            "Track Count": {
-                "number": len(tracks)
-            },
-            "Status": {
-                "select": {"name": "Active"}
-            },
+            "Has Conductor": {"checkbox": repo_metadata.get("has_conductor", False)},
+            "Track Count": {"number": len(tracks)},
+            "Status": {"select": {"name": "Active"}},
         }
 
         # Add Linear project relation if linked
@@ -474,9 +496,7 @@ class SyncEngine:
                 linear_project.get("name", ""),
             )
             if linear_page:
-                properties["Linear Project"] = {
-                    "relation": [{"id": linear_page["id"]}]
-                }
+                properties["Linear Project"] = {"relation": [{"id": linear_page["id"]}]}
 
         # Create or update page
         if existing_page:
@@ -498,13 +518,15 @@ class SyncEngine:
 
         # Sync Linear issues if available
         if linear_issues and self.linear_projects_db_id:
-            self._sync_linear_issues_to_notion(linear_issues, linear_project, page["id"])
+            self._sync_linear_issues_to_notion(
+                linear_issues, linear_project, page["id"]
+            )
 
         return page
 
     def _sync_tracks_to_notion(
         self,
-        tracks: List[Dict[str, Any]],
+        tracks: list[dict[str, Any]],
         repository_page_id: str,
     ):
         """Sync tracks to Notion database."""
@@ -529,15 +551,9 @@ class SyncEngine:
             notion_status = status_map.get(track.get("status", ""), "Planning")
 
             properties = {
-                "Track Name": {
-                    "title": [{"text": {"content": track.get("name", "")}}]
-                },
-                "Repository": {
-                    "relation": [{"id": repository_page_id}]
-                },
-                "Status": {
-                    "select": {"name": notion_status}
-                },
+                "Track Name": {"title": [{"text": {"content": track.get("name", "")}}]},
+                "Repository": {"relation": [{"id": repository_page_id}]},
+                "Status": {"select": {"name": notion_status}},
                 "Priority": {
                     "select": {"name": track.get("metadata", {}).get("priority", "P2")}
                 },
@@ -552,9 +568,7 @@ class SyncEngine:
                 }
 
             if track.get("archive_path"):
-                properties["Archive Path"] = {
-                    "url": track["archive_path"]
-                }
+                properties["Archive Path"] = {"url": track["archive_path"]}
 
             if existing:
                 self.notion.update_page(page_id=existing["id"], properties=properties)
@@ -566,7 +580,7 @@ class SyncEngine:
 
     def _sync_tracks_to_notion(
         self,
-        tracks: List[Dict[str, Any]],
+        tracks: list[dict[str, Any]],
         repository_page_id: str,
         operation: str = "create",
     ):
@@ -599,15 +613,9 @@ class SyncEngine:
             notion_status = status_map.get(track.get("status", ""), "Planning")
 
             properties = {
-                "Track Name": {
-                    "title": [{"text": {"content": track.get("name", "")}}]
-                },
-                "Repository": {
-                    "relation": [{"id": repository_page_id}]
-                },
-                "Status": {
-                    "select": {"name": notion_status}
-                },
+                "Track Name": {"title": [{"text": {"content": track.get("name", "")}}]},
+                "Repository": {"relation": [{"id": repository_page_id}]},
+                "Status": {"select": {"name": notion_status}},
                 "Priority": {
                     "select": {"name": track.get("metadata", {}).get("priority", "P2")}
                 },
@@ -622,9 +630,7 @@ class SyncEngine:
                 }
 
             if track.get("archive_path"):
-                properties["Archive Path"] = {
-                    "url": track["archive_path"]
-                }
+                properties["Archive Path"] = {"url": track["archive_path"]}
 
             # Handle based on operation
             if operation == "create" and not existing:
@@ -637,7 +643,9 @@ class SyncEngine:
             elif operation == "sync":
                 # Sync always creates or updates
                 if existing:
-                    self.notion.update_page(page_id=existing["id"], properties=properties)
+                    self.notion.update_page(
+                        page_id=existing["id"], properties=properties
+                    )
                 else:
                     self.notion.create_page(
                         parent_database_id=self.tracks_db_id,
@@ -646,7 +654,7 @@ class SyncEngine:
 
     def _handle_deleted_tracks(
         self,
-        deleted_tracks: List[Dict[str, Any]],
+        deleted_tracks: list[dict[str, Any]],
         repository_page_id: str,
     ):
         """
@@ -681,8 +689,8 @@ class SyncEngine:
 
     def _sync_linear_issues_to_notion(
         self,
-        issues: List[Dict[str, Any]],
-        linear_project: Dict[str, Any],
+        issues: list[dict[str, Any]],
+        linear_project: dict[str, Any],
         repository_page_id: str,
     ):
         """Sync Linear issues to Notion."""
@@ -690,7 +698,7 @@ class SyncEngine:
         # For now, just log the count
         logger.info(f"Would sync {len(issues)} Linear issues to Notion")
 
-    def sync_all_repositories(self, base_path: str) -> List[Dict[str, Any]]:
+    def sync_all_repositories(self, base_path: str) -> list[dict[str, Any]]:
         """
         Sync all repositories in a directory.
 
@@ -718,7 +726,7 @@ class SyncEngine:
 
         return results
 
-    def get_sync_status(self, repo_paths: List[str]) -> List[Dict[str, Any]]:
+    def get_sync_status(self, repo_paths: list[str]) -> list[dict[str, Any]]:
         """
         Get sync status for multiple repositories.
 
@@ -738,11 +746,13 @@ class SyncEngine:
             # Get last sync time (would be stored in config or database)
             last_sync = "Never"
 
-            statuses.append({
-                "repository": Path(repo_path).name,
-                "configured": is_configured,
-                "last_sync": last_sync,
-                "status": "Synced" if last_sync != "Never" else "Not synced",
-            })
+            statuses.append(
+                {
+                    "repository": Path(repo_path).name,
+                    "configured": is_configured,
+                    "last_sync": last_sync,
+                    "status": "Synced" if last_sync != "Never" else "Not synced",
+                }
+            )
 
         return statuses

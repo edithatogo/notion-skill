@@ -4,22 +4,15 @@ Notion Database Templates
 Provides templates for creating standardized Notion databases.
 """
 
-from typing import Dict, Any, List, Optional
-
+from typing import Any
 
 # Repository Database Template
-REPOSITORY_DATABASE_TEMPLATE: Dict[str, Any] = {
+REPOSITORY_DATABASE_TEMPLATE: dict[str, Any] = {
     "title": [{"text": {"content": "Repositories"}}],
     "properties": {
-        "Name": {
-            "title": {}
-        },
-        "Description": {
-            "rich_text": {}
-        },
-        "Path": {
-            "rich_text": {}
-        },
+        "Name": {"title": {}},
+        "Description": {"rich_text": {}},
+        "Path": {"rich_text": {}},
         "Primary Language": {
             "select": {
                 "options": [
@@ -42,26 +35,12 @@ REPOSITORY_DATABASE_TEMPLATE: Dict[str, Any] = {
                 ]
             }
         },
-        "Last Commit": {
-            "date": {}
-        },
-        "Last Commit Author": {
-            "rich_text": {}
-        },
-        "Last Commit Message": {
-            "rich_text": {}
-        },
-        "Has Conductor": {
-            "checkbox": {}
-        },
-        "Track Count": {
-            "number": {
-                "format": "number"
-            }
-        },
-        "Linear Project": {
-            "relation": {}
-        },
+        "Last Commit": {"date": {}},
+        "Last Commit Author": {"rich_text": {}},
+        "Last Commit Message": {"rich_text": {}},
+        "Has Conductor": {"checkbox": {}},
+        "Track Count": {"number": {"format": "number"}},
+        "Linear Project": {"relation": {}},
         "Status": {
             "select": {
                 "options": [
@@ -93,15 +72,9 @@ REPOSITORY_DATABASE_TEMPLATE: Dict[str, Any] = {
                 ]
             }
         },
-        "Sync Enabled": {
-            "checkbox": {}
-        },
-        "Last Synced": {
-            "date": {}
-        },
-        "URL": {
-            "url": {}
-        },
+        "Sync Enabled": {"checkbox": {}},
+        "Last Synced": {"date": {}},
+        "URL": {"url": {}},
         "Tags": {
             "multi_select": {
                 "options": [
@@ -113,19 +86,15 @@ REPOSITORY_DATABASE_TEMPLATE: Dict[str, Any] = {
                 ]
             }
         },
-    }
+    },
 }
 
 # Tracks Database Template
-TRACKS_DATABASE_TEMPLATE: Dict[str, Any] = {
+TRACKS_DATABASE_TEMPLATE: dict[str, Any] = {
     "title": [{"text": {"content": "Tracks"}}],
     "properties": {
-        "Track Name": {
-            "title": {}
-        },
-        "Repository": {
-            "relation": {}
-        },
+        "Track Name": {"title": {}},
+        "Repository": {"relation": {}},
         "Status": {
             "select": {
                 "options": [
@@ -149,58 +118,26 @@ TRACKS_DATABASE_TEMPLATE: Dict[str, Any] = {
                 ]
             }
         },
-        "Phase": {
-            "number": {
-                "format": "number"
-            }
-        },
-        "Commit SHA": {
-            "rich_text": {}
-        },
-        "Completed Date": {
-            "date": {}
-        },
-        "Linear Issues": {
-            "relation": {}
-        },
-        "Archive Path": {
-            "url": {}
-        },
-        "Dependencies": {
-            "relation": {}
-        },
-        "Owner": {
-            "people": {}
-        },
-        "Estimate (days)": {
-            "number": {
-                "format": "number"
-            }
-        },
-        "Actual (days)": {
-            "number": {
-                "format": "number"
-            }
-        },
-        "Artifacts": {
-            "rich_text": {}
-        },
-        "Notes": {
-            "rich_text": {}
-        },
-    }
+        "Phase": {"number": {"format": "number"}},
+        "Commit SHA": {"rich_text": {}},
+        "Completed Date": {"date": {}},
+        "Linear Issues": {"relation": {}},
+        "Archive Path": {"url": {}},
+        "Dependencies": {"relation": {}},
+        "Owner": {"people": {}},
+        "Estimate (days)": {"number": {"format": "number"}},
+        "Actual (days)": {"number": {"format": "number"}},
+        "Artifacts": {"rich_text": {}},
+        "Notes": {"rich_text": {}},
+    },
 }
 
 # Linear Projects Database Template
-LINEAR_PROJECTS_DATABASE_TEMPLATE: Dict[str, Any] = {
+LINEAR_PROJECTS_DATABASE_TEMPLATE: dict[str, Any] = {
     "title": [{"text": {"content": "Linear Projects"}}],
     "properties": {
-        "Project Name": {
-            "title": {}
-        },
-        "Linear URL": {
-            "url": {}
-        },
+        "Project Name": {"title": {}},
+        "Linear URL": {"url": {}},
         "Status": {
             "select": {
                 "options": [
@@ -221,35 +158,19 @@ LINEAR_PROJECTS_DATABASE_TEMPLATE: Dict[str, Any] = {
                 ]
             }
         },
-        "Issue Count": {
-            "number": {
-                "format": "number"
-            }
-        },
-        "Completed Issues": {
-            "number": {
-                "format": "number"
-            }
-        },
+        "Issue Count": {"number": {"format": "number"}},
+        "Completed Issues": {"number": {"format": "number"}},
         "Progress (%)": {
             "rollup": {
                 "relation_property": "Linear Issues",
                 "rollup_property": "Status",
-                "function": "percent_per_group"
+                "function": "percent_per_group",
             }
         },
-        "Start Date": {
-            "date": {}
-        },
-        "Target Date": {
-            "date": {}
-        },
-        "Repository": {
-            "relation": {}
-        },
-        "Last Updated": {
-            "last_edited_time": {}
-        },
+        "Start Date": {"date": {}},
+        "Target Date": {"date": {}},
+        "Repository": {"relation": {}},
+        "Last Updated": {"last_edited_time": {}},
         "Priority": {
             "select": {
                 "options": [
@@ -260,52 +181,22 @@ LINEAR_PROJECTS_DATABASE_TEMPLATE: Dict[str, Any] = {
                 ]
             }
         },
-    }
+    },
 }
 
 # Sync Metrics Database Template
-SYNC_METRICS_DATABASE_TEMPLATE: Dict[str, Any] = {
+SYNC_METRICS_DATABASE_TEMPLATE: dict[str, Any] = {
     "title": [{"text": {"content": "Sync Metrics"}}],
     "properties": {
-        "Sync ID": {
-            "title": {}
-        },
-        "Repository": {
-            "relation": {}
-        },
-        "Timestamp": {
-            "date": {}
-        },
-        "Duration (ms)": {
-            "number": {
-                "format": "number"
-            }
-        },
-        "Items Synced": {
-            "number": {
-                "format": "number"
-            }
-        },
-        "API Calls Made": {
-            "number": {
-                "format": "number"
-            }
-        },
-        "Rate Limit Hits": {
-            "number": {
-                "format": "number"
-            }
-        },
-        "Errors Count": {
-            "number": {
-                "format": "number"
-            }
-        },
-        "Success Rate": {
-            "number": {
-                "format": "percent"
-            }
-        },
+        "Sync ID": {"title": {}},
+        "Repository": {"relation": {}},
+        "Timestamp": {"date": {}},
+        "Duration (ms)": {"number": {"format": "number"}},
+        "Items Synced": {"number": {"format": "number"}},
+        "API Calls Made": {"number": {"format": "number"}},
+        "Rate Limit Hits": {"number": {"format": "number"}},
+        "Errors Count": {"number": {"format": "number"}},
+        "Success Rate": {"number": {"format": "percent"}},
         "Sync Mode": {
             "select": {
                 "options": [
@@ -315,20 +206,14 @@ SYNC_METRICS_DATABASE_TEMPLATE: Dict[str, Any] = {
                 ]
             }
         },
-        "Changes Detected": {
-            "rich_text": {}
-        },
-        "Skipped": {
-            "checkbox": {}
-        },
-        "Skip Reason": {
-            "rich_text": {}
-        },
-    }
+        "Changes Detected": {"rich_text": {}},
+        "Skipped": {"checkbox": {}},
+        "Skip Reason": {"rich_text": {}},
+    },
 }
 
 
-def get_template(template_name: str) -> Optional[Dict[str, Any]]:
+def get_template(template_name: str) -> dict[str, Any] | None:
     """
     Get a database template by name.
 
@@ -347,7 +232,7 @@ def get_template(template_name: str) -> Optional[Dict[str, Any]]:
     return templates.get(template_name)
 
 
-def get_all_templates() -> Dict[str, Dict[str, Any]]:
+def get_all_templates() -> dict[str, dict[str, Any]]:
     """Get all available templates."""
     return {
         "repositories": REPOSITORY_DATABASE_TEMPLATE,
@@ -360,8 +245,8 @@ def get_all_templates() -> Dict[str, Dict[str, Any]]:
 def create_database_payload(
     parent_page_id: str,
     template_name: str,
-    title: Optional[str] = None,
-) -> Dict[str, Any]:
+    title: str | None = None,
+) -> dict[str, Any]:
     """
     Create a payload for creating a Notion database.
 

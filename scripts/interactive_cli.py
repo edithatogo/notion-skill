@@ -5,21 +5,27 @@ Interactive CLI for Notion Skill
 Enhanced command-line interface with rich prompts, progress bars, and interactive menus.
 """
 
-import sys
 import logging
+import sys
 from pathlib import Path
-from typing import Optional, List
 
 try:
     from rich.console import Console
-    from rich.prompt import Prompt, Confirm, IntPrompt, FloatPrompt
-    from rich.table import Table
-    from rich.panel import Panel
-    from rich.progress import Progress, SpinnerColumn, BarColumn, TextColumn, TimeRemainingColumn
-    from rich.live import Live
     from rich.layout import Layout
-    from rich.syntax import Syntax
+    from rich.live import Live
     from rich.markdown import Markdown
+    from rich.panel import Panel
+    from rich.progress import (
+        BarColumn,
+        Progress,
+        SpinnerColumn,
+        TextColumn,
+        TimeRemainingColumn,
+    )
+    from rich.prompt import Confirm, FloatPrompt, IntPrompt, Prompt
+    from rich.syntax import Syntax
+    from rich.table import Table
+
     RICH_AVAILABLE = True
 except ImportError:
     RICH_AVAILABLE = False
@@ -30,7 +36,6 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 from sync_engine import SyncEngine
 from sync_metrics import MetricsCollector
-from incremental_sync import IncrementalSyncManager
 
 logger = logging.getLogger(__name__)
 
@@ -44,15 +49,17 @@ def print_banner():
         print("Notion Skill CLI")
         print("=" * 50)
         return
-    
-    console.print(Panel.fit(
-        "[bold blue]Notion Skill CLI[/bold blue]\n"
-        "[dim]Repository Reflection & Linear Integration[/dim]",
-        border_style="blue",
-    ))
+
+    console.print(
+        Panel.fit(
+            "[bold blue]Notion Skill CLI[/bold blue]\n"
+            "[dim]Repository Reflection & Linear Integration[/dim]",
+            border_style="blue",
+        )
+    )
 
 
-def interactive_sync(repo_path: Optional[str] = None):
+def interactive_sync(repo_path: str | None = None):
     """
     Interactive repository sync with preview and confirmation.
 
@@ -77,11 +84,13 @@ def interactive_sync(repo_path: Optional[str] = None):
         return
 
     if not (repo_path / ".git").exists():
-        console.print(f"[yellow]Warning:[/yellow] {repo_path} does not appear to be a Git repository")
+        console.print(
+            f"[yellow]Warning:[/yellow] {repo_path} does not appear to be a Git repository"
+        )
         if not Confirm.ask("Continue anyway?"):
             return
 
-    console.print(f"\n[bold blue]Analyzing Repository[/bold blue]")
+    console.print("\n[bold blue]Analyzing Repository[/bold blue]")
     console.print(f"Path: {repo_path}\n")
 
     # Initialize engine
@@ -95,7 +104,7 @@ def interactive_sync(repo_path: Optional[str] = None):
         TimeRemainingColumn(),
         console=console,
     ) as progress:
-        
+
         task = progress.add_task("Analyzing repository...", total=None)
         result = engine.sync_repository(str(repo_path), preview=True)
         progress.update(task, completed=True)
@@ -131,29 +140,29 @@ def interactive_sync(repo_path: Optional[str] = None):
         TimeRemainingColumn(),
         console=console,
     ) as progress:
-        
+
         task = progress.add_task("Syncing to Notion...", total=None)
-        
+
         result = engine.sync_repository(
             str(repo_path),
             force=(sync_mode == "force"),
         )
-        
+
         progress.update(task, completed=True)
 
     # Show results
     console.print()
     if result.get("success"):
         console.print("[bold green]✓ Sync completed successfully![/bold green]")
-        
+
         summary = result.get("summary", {})
         table = Table(title="Sync Summary")
         table.add_column("Metric", style="cyan")
         table.add_column("Value", style="green")
-        
+
         for key, value in summary.items():
             table.add_row(key.replace("_", " ").title(), str(value))
-        
+
         console.print(table)
     else:
         console.print("[bold red]✗ Sync failed[/bold red]")
@@ -178,10 +187,30 @@ def show_sync_dashboard():
     from rich.panel import Panel
 
     cards = []
-    cards.append(Panel(f"[bold]{summary.get('total_syncs', 0)}[/bold]\n[dim]Total Syncs[/dim]", style="blue"))
-    cards.append(Panel(f"[bold]{summary.get('successful_syncs', 0)}[/bold]\n[dim]Successful[/dim]", style="green"))
-    cards.append(Panel(f"[bold]{summary.get('duration', {}).get('mean_ms', 0):.0f}ms[/bold]\n[dim]Avg Duration[/dim]", style="yellow"))
-    cards.append(Panel(f"[bold]{summary.get('success_rate', {}).get('mean', 0):.1%}[/bold]\n[dim]Success Rate[/dim]", style="cyan"))
+    cards.append(
+        Panel(
+            f"[bold]{summary.get('total_syncs', 0)}[/bold]\n[dim]Total Syncs[/dim]",
+            style="blue",
+        )
+    )
+    cards.append(
+        Panel(
+            f"[bold]{summary.get('successful_syncs', 0)}[/bold]\n[dim]Successful[/dim]",
+            style="green",
+        )
+    )
+    cards.append(
+        Panel(
+            f"[bold]{summary.get('duration', {}).get('mean_ms', 0):.0f}ms[/bold]\n[dim]Avg Duration[/dim]",
+            style="yellow",
+        )
+    )
+    cards.append(
+        Panel(
+            f"[bold]{summary.get('success_rate', {}).get('mean', 0):.1%}[/bold]\n[dim]Success Rate[/dim]",
+            style="cyan",
+        )
+    )
 
     console.print(Columns(cards))
 
@@ -219,7 +248,7 @@ def manage_workspaces():
         return
 
     from multi_workspace import WorkspaceManager
-    
+
     manager = WorkspaceManager()
 
     while True:
@@ -227,7 +256,7 @@ def manage_workspaces():
 
         # List workspaces
         workspaces = manager.list_workspaces()
-        
+
         if not workspaces:
             console.print("[yellow]No workspaces configured[/yellow]")
         else:
@@ -238,7 +267,11 @@ def manage_workspaces():
             table.add_column("Status")
 
             for ws in workspaces:
-                status = "✓ Current" if ws["current"] else "Enabled" if ws["enabled"] else "Disabled"
+                status = (
+                    "✓ Current"
+                    if ws["current"]
+                    else "Enabled" if ws["enabled"] else "Disabled"
+                )
                 table.add_row(
                     ws["name"],
                     ws["workspace_id"],
@@ -266,7 +299,7 @@ def manage_workspaces():
             name = Prompt.ask("Workspace name")
             workspace_id = Prompt.ask("Workspace ID")
             api_key = Prompt.ask("API key", password=True)
-            
+
             manager.add_workspace(
                 name=name,
                 api_key=api_key,

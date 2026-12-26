@@ -6,11 +6,11 @@ Collects and reports metrics about sync operations.
 
 import json
 import logging
-from pathlib import Path
-from typing import Dict, List, Any, Optional
-from dataclasses import dataclass, asdict, field
+from dataclasses import asdict, dataclass, field
 from datetime import datetime, timedelta
+from pathlib import Path
 from statistics import mean, median, stdev
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -18,6 +18,7 @@ logger = logging.getLogger(__name__)
 @dataclass
 class SyncMetrics:
     """Metrics for a single sync operation."""
+
     sync_id: str
     repository: str
     timestamp: str
@@ -30,14 +31,14 @@ class SyncMetrics:
     sync_mode: str  # "full", "incremental", "preview"
     changes_detected: str
     skipped: bool
-    skip_reason: Optional[str] = None
-    metadata: Dict[str, Any] = field(default_factory=dict)
+    skip_reason: str | None = None
+    metadata: dict[str, Any] = field(default_factory=dict)
 
 
 class MetricsCollector:
     """Collects and aggregates sync metrics."""
 
-    def __init__(self, metrics_dir: Optional[str] = None):
+    def __init__(self, metrics_dir: str | None = None):
         """
         Initialize metrics collector.
 
@@ -47,7 +48,7 @@ class MetricsCollector:
         self.metrics_dir = Path(metrics_dir) if metrics_dir else Path(".notion-metrics")
         self.metrics_dir.mkdir(parents=True, exist_ok=True)
         self.metrics_file = self.metrics_dir / "sync_metrics.json"
-        self.current_metrics: List[SyncMetrics] = []
+        self.current_metrics: list[SyncMetrics] = []
         self._load_metrics()
 
     def record_sync(self, metrics: SyncMetrics):
@@ -82,7 +83,7 @@ class MetricsCollector:
         except Exception as e:
             logger.error(f"Failed to load metrics: {e}")
 
-    def get_summary(self, days: int = 30) -> Dict[str, Any]:
+    def get_summary(self, days: int = 30) -> dict[str, Any]:
         """
         Get summary statistics for recent syncs.
 
@@ -94,12 +95,13 @@ class MetricsCollector:
         """
         cutoff = datetime.now() - timedelta(days=days)
         recent = [
-            m for m in self.current_metrics
+            m
+            for m in self.current_metrics
             if datetime.fromisoformat(m.timestamp) >= cutoff
         ]
 
         if not recent:
-            return {"message": "No syncs in the last {} days".format(days)}
+            return {"message": f"No syncs in the last {days} days"}
 
         # Calculate statistics
         durations = [m.duration_ms for m in recent]
@@ -140,7 +142,9 @@ class MetricsCollector:
             "api_calls": {
                 "total": sum(api_calls),
                 "mean": mean(api_calls),
-                "per_item_ratio": sum(api_calls) / sum(items_synced) if sum(items_synced) > 0 else 0,
+                "per_item_ratio": (
+                    sum(api_calls) / sum(items_synced) if sum(items_synced) > 0 else 0
+                ),
             },
             "success_rate": {
                 "mean": mean(success_rates),
@@ -150,7 +154,7 @@ class MetricsCollector:
             "rate_limit_hits": sum(m.rate_limit_hits for m in recent),
         }
 
-    def get_repository_stats(self, repo_path: str) -> Dict[str, Any]:
+    def get_repository_stats(self, repo_path: str) -> dict[str, Any]:
         """
         Get statistics for a specific repository.
 
@@ -207,16 +211,18 @@ class MetricsCollector:
             "",
         ]
 
-        for mode, count in summary.get('sync_modes', {}).items():
+        for mode, count in summary.get("sync_modes", {}).items():
             lines.append(f"- {mode.title()}: {count}")
 
-        lines.extend([
-            "",
-            "## Top Repositories",
-            "",
-            "| Repository | Syncs | Items | Avg Duration |",
-            "|------------|-------|-------|--------------|",
-        ])
+        lines.extend(
+            [
+                "",
+                "## Top Repositories",
+                "",
+                "| Repository | Syncs | Items | Avg Duration |",
+                "|------------|-------|-------|--------------|",
+            ]
+        )
 
         for repo in top_repos:
             lines.append(
@@ -224,18 +230,20 @@ class MetricsCollector:
                 f"{repo['total_items_synced']} | {repo['average_duration_ms']:.0f}ms |"
             )
 
-        lines.extend([
-            "",
-            "## Recent Syncs",
-            "",
-            "| Time | Repository | Mode | Duration | Items | Status |",
-            "|------|------------|------|----------|-------|--------|",
-        ])
+        lines.extend(
+            [
+                "",
+                "## Recent Syncs",
+                "",
+                "| Time | Repository | Mode | Duration | Items | Status |",
+                "|------|------------|------|----------|-------|--------|",
+            ]
+        )
 
         recent = self.current_metrics[-10:]  # Last 10
         for m in recent:
             status_icon = "✅" if m.success_rate == 1.0 else "❌"
-            time_str = datetime.fromisoformat(m.timestamp).strftime('%m-%d %H:%M')
+            time_str = datetime.fromisoformat(m.timestamp).strftime("%m-%d %H:%M")
             lines.append(
                 f"| {time_str} | {Path(m.repository).name} | {m.sync_mode} | "
                 f"{m.duration_ms}ms | {m.items_synced} | {status_icon} |"
@@ -243,7 +251,7 @@ class MetricsCollector:
 
         return "\n".join(lines)
 
-    def _get_top_repositories(self, limit: int = 5) -> List[Dict[str, Any]]:
+    def _get_top_repositories(self, limit: int = 5) -> list[dict[str, Any]]:
         """Get top repositories by sync count."""
         repo_counts = {}
         for m in self.current_metrics:
@@ -261,13 +269,13 @@ class MetricsCollector:
 
         # Calculate averages
         for repo in repo_counts.values():
-            repo["average_duration_ms"] = repo["total_duration_ms"] / repo["total_syncs"]
+            repo["average_duration_ms"] = (
+                repo["total_duration_ms"] / repo["total_syncs"]
+            )
 
         # Sort by sync count
         sorted_repos = sorted(
-            repo_counts.values(),
-            key=lambda x: x["total_syncs"],
-            reverse=True
+            repo_counts.values(), key=lambda x: x["total_syncs"], reverse=True
         )
 
         return sorted_repos[:limit]
@@ -285,9 +293,12 @@ class MetricsCollector:
                 json.dump([asdict(m) for m in self.current_metrics], f, indent=2)
         elif format == "csv":
             import csv
+
             if self.current_metrics:
                 with open(output_file, "w", encoding="utf-8", newline="") as f:
-                    writer = csv.DictWriter(f, fieldnames=asdict(self.current_metrics[0]).keys())
+                    writer = csv.DictWriter(
+                        f, fieldnames=asdict(self.current_metrics[0]).keys()
+                    )
                     writer.writeheader()
                     for m in self.current_metrics:
                         writer.writerow(asdict(m))
@@ -307,7 +318,8 @@ class MetricsCollector:
         original_count = len(self.current_metrics)
 
         self.current_metrics = [
-            m for m in self.current_metrics
+            m
+            for m in self.current_metrics
             if datetime.fromisoformat(m.timestamp) >= cutoff
         ]
 

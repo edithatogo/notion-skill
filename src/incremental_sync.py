@@ -5,13 +5,13 @@ Detects changes since last sync and only syncs what changed.
 Reduces API calls, improves speed, and avoids rate limits.
 """
 
-import json
 import hashlib
+import json
 import logging
-from pathlib import Path
-from typing import Dict, List, Any, Optional, Set, Tuple
+from dataclasses import asdict, dataclass
 from datetime import datetime
-from dataclasses import dataclass, asdict
+from pathlib import Path
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -19,28 +19,30 @@ logger = logging.getLogger(__name__)
 @dataclass
 class SyncState:
     """Represents the state of a repository at sync time."""
+
     timestamp: str
     repo_path: str
     last_commit_sha: str
-    tracks: List[Dict[str, Any]]
-    track_hashes: Dict[str, str]  # track_name -> hash of track data
-    linear_project_id: Optional[str]
-    linear_issue_hashes: Dict[str, str]  # issue_id -> hash
-    notion_page_ids: Dict[str, str]  # entity_type:id -> notion_page_id
-    sync_stats: Dict[str, Any]
+    tracks: list[dict[str, Any]]
+    track_hashes: dict[str, str]  # track_name -> hash of track data
+    linear_project_id: str | None
+    linear_issue_hashes: dict[str, str]  # issue_id -> hash
+    notion_page_ids: dict[str, str]  # entity_type:id -> notion_page_id
+    sync_stats: dict[str, Any]
 
 
 @dataclass
 class ChangeSet:
     """Represents changes detected since last sync."""
+
     has_changes: bool
-    new_tracks: List[Dict[str, Any]]
-    updated_tracks: List[Dict[str, Any]]
-    deleted_tracks: List[Dict[str, Any]]
-    new_commits: List[Dict[str, Any]]
+    new_tracks: list[dict[str, Any]]
+    updated_tracks: list[dict[str, Any]]
+    deleted_tracks: list[dict[str, Any]]
+    new_commits: list[dict[str, Any]]
     linear_issues_changed: bool
-    linear_new_issues: List[Dict[str, Any]]
-    linear_updated_issues: List[Dict[str, Any]]
+    linear_new_issues: list[dict[str, Any]]
+    linear_updated_issues: list[dict[str, Any]]
     metadata_changed: bool
     summary: str
 
@@ -48,7 +50,7 @@ class ChangeSet:
 class IncrementalSyncManager:
     """Manages incremental synchronization with change detection."""
 
-    def __init__(self, cache_dir: Optional[str] = None):
+    def __init__(self, cache_dir: str | None = None):
         """
         Initialize incremental sync manager.
 
@@ -66,7 +68,7 @@ class IncrementalSyncManager:
         else:
             return Path(repo_path) / ".notion-sync-cache.json"
 
-    def load_last_sync_state(self, repo_path: str) -> Optional[SyncState]:
+    def load_last_sync_state(self, repo_path: str) -> SyncState | None:
         """
         Load the last sync state for a repository.
 
@@ -113,37 +115,47 @@ class IncrementalSyncManager:
         except Exception as e:
             logger.error(f"Failed to save sync state: {e}")
 
-    def _compute_track_hash(self, track: Dict[str, Any]) -> str:
+    def _compute_track_hash(self, track: dict[str, Any]) -> str:
         """Compute a hash for a track to detect changes."""
         # Hash the important fields that indicate a change
-        content = json.dumps({
-            "name": track.get("name"),
-            "status": track.get("status"),
-            "commit_sha": track.get("commit_sha"),
-            "completed_date": track.get("completed_date"),
-            "priority": track.get("metadata", {}).get("priority"),
-        }, sort_keys=True)
+        content = json.dumps(
+            {
+                "name": track.get("name"),
+                "status": track.get("status"),
+                "commit_sha": track.get("commit_sha"),
+                "completed_date": track.get("completed_date"),
+                "priority": track.get("metadata", {}).get("priority"),
+            },
+            sort_keys=True,
+        )
         return hashlib.md5(content.encode()).hexdigest()
 
-    def _compute_issue_hash(self, issue: Dict[str, Any]) -> str:
+    def _compute_issue_hash(self, issue: dict[str, Any]) -> str:
         """Compute a hash for a Linear issue to detect changes."""
-        content = json.dumps({
-            "id": issue.get("id"),
-            "title": issue.get("title"),
-            "state": issue.get("state", {}).get("name"),
-            "priority": issue.get("priority"),
-            "assignee": issue.get("assignee", {}).get("id") if issue.get("assignee") else None,
-            "completedAt": issue.get("completedAt"),
-        }, sort_keys=True)
+        content = json.dumps(
+            {
+                "id": issue.get("id"),
+                "title": issue.get("title"),
+                "state": issue.get("state", {}).get("name"),
+                "priority": issue.get("priority"),
+                "assignee": (
+                    issue.get("assignee", {}).get("id")
+                    if issue.get("assignee")
+                    else None
+                ),
+                "completedAt": issue.get("completedAt"),
+            },
+            sort_keys=True,
+        )
         return hashlib.md5(content.encode()).hexdigest()
 
     def detect_changes(
         self,
         repo_path: str,
-        current_tracks: List[Dict[str, Any]],
-        current_commits: List[Dict[str, Any]],
-        current_linear_issues: Optional[List[Dict[str, Any]]] = None,
-        linear_project_id: Optional[str] = None,
+        current_tracks: list[dict[str, Any]],
+        current_commits: list[dict[str, Any]],
+        current_linear_issues: list[dict[str, Any]] | None = None,
+        linear_project_id: str | None = None,
     ) -> ChangeSet:
         """
         Detect changes since last sync.
@@ -174,13 +186,12 @@ class IncrementalSyncManager:
                 linear_new_issues=current_linear_issues or [],
                 linear_updated_issues=[],
                 metadata_changed=True,
-                summary=f"Initial sync: {len(current_tracks)} tracks, {len(current_commits)} commits"
+                summary=f"Initial sync: {len(current_tracks)} tracks, {len(current_commits)} commits",
             )
 
         # Compute hashes for current tracks
         current_track_hashes = {
-            track["name"]: self._compute_track_hash(track)
-            for track in current_tracks
+            track["name"]: self._compute_track_hash(track) for track in current_tracks
         }
 
         # Detect track changes
@@ -209,11 +220,13 @@ class IncrementalSyncManager:
 
         for track_name in deleted_track_names:
             # Find the track in last state (we only have the name)
-            deleted_tracks.append({
-                "name": track_name,
-                "status": "deleted",
-                "last_synced": last_state.timestamp,
-            })
+            deleted_tracks.append(
+                {
+                    "name": track_name,
+                    "status": "deleted",
+                    "last_synced": last_state.timestamp,
+                }
+            )
             logger.debug(f"Deleted track detected: {track_name}")
 
         # Detect new commits
@@ -248,9 +261,7 @@ class IncrementalSyncManager:
                     linear_issues_changed = True
 
         # Check metadata changes
-        metadata_changed = (
-            last_state.linear_project_id != linear_project_id
-        )
+        metadata_changed = last_state.linear_project_id != linear_project_id
 
         # Build summary
         summary_parts = []
@@ -268,8 +279,12 @@ class IncrementalSyncManager:
             summary_parts.append(f"{len(linear_updated_issues)} updated Linear issues")
 
         has_changes = bool(
-            new_tracks or updated_tracks or deleted_tracks or
-            new_commits or linear_issues_changed or metadata_changed
+            new_tracks
+            or updated_tracks
+            or deleted_tracks
+            or new_commits
+            or linear_issues_changed
+            or metadata_changed
         )
 
         return ChangeSet(
@@ -282,18 +297,20 @@ class IncrementalSyncManager:
             linear_new_issues=linear_new_issues,
             linear_updated_issues=linear_updated_issues,
             metadata_changed=metadata_changed,
-            summary="; ".join(summary_parts) if summary_parts else "No changes detected"
+            summary=(
+                "; ".join(summary_parts) if summary_parts else "No changes detected"
+            ),
         )
 
     def create_sync_state(
         self,
         repo_path: str,
-        tracks: List[Dict[str, Any]],
-        commits: List[Dict[str, Any]],
-        linear_issues: Optional[List[Dict[str, Any]]] = None,
-        linear_project_id: Optional[str] = None,
-        notion_page_ids: Optional[Dict[str, str]] = None,
-        sync_stats: Optional[Dict[str, Any]] = None,
+        tracks: list[dict[str, Any]],
+        commits: list[dict[str, Any]],
+        linear_issues: list[dict[str, Any]] | None = None,
+        linear_project_id: str | None = None,
+        notion_page_ids: dict[str, str] | None = None,
+        sync_stats: dict[str, Any] | None = None,
     ) -> SyncState:
         """
         Create a new SyncState from current data.
@@ -316,8 +333,7 @@ class IncrementalSyncManager:
             last_commit_sha=commits[0]["sha"] if commits else None,
             tracks=tracks,
             track_hashes={
-                track["name"]: self._compute_track_hash(track)
-                for track in tracks
+                track["name"]: self._compute_track_hash(track) for track in tracks
             },
             linear_project_id=linear_project_id,
             linear_issue_hashes={
@@ -325,10 +341,12 @@ class IncrementalSyncManager:
                 for issue in (linear_issues or [])
             },
             notion_page_ids=notion_page_ids or {},
-            sync_stats=sync_stats or {}
+            sync_stats=sync_stats or {},
         )
 
-    def should_skip_sync(self, changes: ChangeSet, config: Dict[str, Any]) -> Tuple[bool, str]:
+    def should_skip_sync(
+        self, changes: ChangeSet, config: dict[str, Any]
+    ) -> tuple[bool, str]:
         """
         Determine if sync should be skipped based on changes and config.
 
@@ -344,15 +362,19 @@ class IncrementalSyncManager:
 
         # Check if only deleted tracks (may want to skip)
         if config.get("skip_delete_only", False):
-            if not changes.new_tracks and not changes.updated_tracks and changes.deleted_tracks:
+            if (
+                not changes.new_tracks
+                and not changes.updated_tracks
+                and changes.deleted_tracks
+            ):
                 return True, "Only deleted tracks and skip_delete_only is enabled"
 
         # Check minimum change threshold
         min_changes = config.get("min_changes_threshold", 0)
         total_changes = (
-            len(changes.new_tracks) +
-            len(changes.updated_tracks) +
-            len(changes.new_commits)
+            len(changes.new_tracks)
+            + len(changes.updated_tracks)
+            + len(changes.new_commits)
         )
         if total_changes < min_changes:
             return True, f"Only {total_changes} changes (threshold: {min_changes})"
@@ -395,7 +417,11 @@ class IncrementalSyncManager:
         if changes.new_commits:
             lines.append(f"\n💾 New Commits ({len(changes.new_commits)}):")
             for commit in changes.new_commits[:5]:
-                msg = commit["message"][:50] + "..." if len(commit["message"]) > 50 else commit["message"]
+                msg = (
+                    commit["message"][:50] + "..."
+                    if len(commit["message"]) > 50
+                    else commit["message"]
+                )
                 lines.append(f"  • {commit['sha'][:7]} {msg}")
             if len(changes.new_commits) > 5:
                 lines.append(f"  ... and {len(changes.new_commits) - 5} more")
@@ -406,9 +432,13 @@ class IncrementalSyncManager:
                 lines.append(f"  • {issue.get('title', 'Untitled')}")
 
         if changes.linear_updated_issues:
-            lines.append(f"\n🟡 Updated Linear Issues ({len(changes.linear_updated_issues)}):")
+            lines.append(
+                f"\n🟡 Updated Linear Issues ({len(changes.linear_updated_issues)}):"
+            )
             for issue in changes.linear_updated_issues[:10]:
-                lines.append(f"  • {issue.get('title', 'Untitled')} → {issue.get('state', {}).get('name', 'unknown')}")
+                lines.append(
+                    f"  • {issue.get('title', 'Untitled')} → {issue.get('state', {}).get('name', 'unknown')}"
+                )
 
         lines.append("\n" + "=" * 50)
         lines.append(f"Summary: {changes.summary}")

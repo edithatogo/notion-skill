@@ -4,21 +4,23 @@ Error Recovery
 Handles sync failures with retry logic, dead letter queues, and recovery mechanisms.
 """
 
+import hashlib
 import json
 import logging
 import time
-from pathlib import Path
-from typing import Dict, List, Any, Optional, Callable
-from dataclasses import dataclass, asdict
+from collections.abc import Callable
+from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta
 from enum import Enum
-import hashlib
+from pathlib import Path
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
 
 class ErrorType(Enum):
     """Type of error encountered."""
+
     API_RATE_LIMIT = "api_rate_limit"
     API_ERROR = "api_error"
     NETWORK_ERROR = "network_error"
@@ -30,6 +32,7 @@ class ErrorType(Enum):
 
 class RetryStrategy(Enum):
     """Strategy for retrying failed operations."""
+
     EXPONENTIAL_BACKOFF = "exponential_backoff"
     LINEAR_BACKOFF = "linear_backoff"
     FIXED_DELAY = "fixed_delay"
@@ -39,29 +42,31 @@ class RetryStrategy(Enum):
 @dataclass
 class FailedOperation:
     """Represents a failed operation."""
+
     id: str
     operation_type: str  # "create_page", "update_page", "sync_track", etc.
     entity_type: str
     entity_id: str
     error_type: ErrorType
     error_message: str
-    payload: Dict[str, Any]
+    payload: dict[str, Any]
     attempt_count: int
     max_retries: int
     first_failed_at: str
     last_failed_at: str
-    next_retry_at: Optional[str] = None
-    metadata: Optional[Dict[str, Any]] = None
+    next_retry_at: str | None = None
+    metadata: dict[str, Any] | None = None
 
 
 @dataclass
 class RecoveryResult:
     """Result of a recovery attempt."""
+
     operation_id: str
     success: bool
     attempts_made: int
-    error_message: Optional[str] = None
-    recovered_at: Optional[str] = None
+    error_message: str | None = None
+    recovered_at: str | None = None
 
 
 class ErrorRecoveryManager:
@@ -69,7 +74,7 @@ class ErrorRecoveryManager:
 
     def __init__(
         self,
-        retry_queue_dir: Optional[str] = None,
+        retry_queue_dir: str | None = None,
         default_max_retries: int = 3,
         default_retry_strategy: RetryStrategy = RetryStrategy.EXPONENTIAL_BACKOFF,
     ):
@@ -86,9 +91,9 @@ class ErrorRecoveryManager:
         self.default_retry_strategy = default_retry_strategy
 
         # In-memory queues
-        self.retry_queue: List[FailedOperation] = []
-        self.dead_letter_queue: List[FailedOperation] = []
-        self.success_history: List[RecoveryResult] = []
+        self.retry_queue: list[FailedOperation] = []
+        self.dead_letter_queue: list[FailedOperation] = []
+        self.success_history: list[RecoveryResult] = []
 
         # Ensure retry queue directory exists
         if self.retry_queue_dir:
@@ -106,10 +111,10 @@ class ErrorRecoveryManager:
         entity_type: str,
         entity_id: str,
         error: Exception,
-        payload: Dict[str, Any],
+        payload: dict[str, Any],
         attempt_count: int = 1,
-        max_retries: Optional[int] = None,
-        metadata: Optional[Dict[str, Any]] = None,
+        max_retries: int | None = None,
+        metadata: dict[str, Any] | None = None,
     ) -> FailedOperation:
         """
         Handle a failed operation.
@@ -153,10 +158,14 @@ class ErrorRecoveryManager:
         # Add to appropriate queue
         if attempt_count >= max_retries:
             self.dead_letter_queue.append(failed_op)
-            logger.warning(f"Operation {failed_op.id} moved to dead letter queue after {attempt_count} attempts")
+            logger.warning(
+                f"Operation {failed_op.id} moved to dead letter queue after {attempt_count} attempts"
+            )
         else:
             self.retry_queue.append(failed_op)
-            logger.info(f"Operation {failed_op.id} added to retry queue (attempt {attempt_count}/{max_retries})")
+            logger.info(
+                f"Operation {failed_op.id} added to retry queue (attempt {attempt_count}/{max_retries})"
+            )
 
         # Persist to disk if configured
         self._save_queues_to_disk()
@@ -169,7 +178,11 @@ class ErrorRecoveryManager:
 
         if "rate limit" in error_str or "429" in error_str:
             return ErrorType.API_RATE_LIMIT
-        elif "network" in error_str or "connection" in error_str or "timeout" in error_str:
+        elif (
+            "network" in error_str
+            or "connection" in error_str
+            or "timeout" in error_str
+        ):
             return ErrorType.NETWORK_ERROR
         elif "validation" in error_str or "invalid" in error_str:
             return ErrorType.VALIDATION_ERROR
@@ -186,7 +199,7 @@ class ErrorRecoveryManager:
         self,
         attempt_count: int,
         error_type: ErrorType,
-    ) -> Optional[str]:
+    ) -> str | None:
         """Calculate when to retry based on strategy."""
         if self.default_retry_strategy == RetryStrategy.NO_RETRY:
             return None
@@ -215,7 +228,7 @@ class ErrorRecoveryManager:
     def process_retry_queue(
         self,
         retry_handler: Callable[[FailedOperation], bool],
-    ) -> Dict[str, int]:
+    ) -> dict[str, int]:
         """
         Process all items in the retry queue.
 
@@ -256,12 +269,14 @@ class ErrorRecoveryManager:
 
                 if success:
                     stats["succeeded"] += 1
-                    self.success_history.append(RecoveryResult(
-                        operation_id=op.id,
-                        success=True,
-                        attempts_made=op.attempt_count,
-                        recovered_at=datetime.now().isoformat(),
-                    ))
+                    self.success_history.append(
+                        RecoveryResult(
+                            operation_id=op.id,
+                            success=True,
+                            attempts_made=op.attempt_count,
+                            recovered_at=datetime.now().isoformat(),
+                        )
+                    )
                     logger.info(f"Successfully recovered operation {op.id}")
                 else:
                     # Retry failed
@@ -271,9 +286,13 @@ class ErrorRecoveryManager:
                     if op.attempt_count >= op.max_retries:
                         self.dead_letter_queue.append(op)
                         stats["moved_to_dlq"] += 1
-                        logger.warning(f"Operation {op.id} moved to DLQ after {op.attempt_count} attempts")
+                        logger.warning(
+                            f"Operation {op.id} moved to DLQ after {op.attempt_count} attempts"
+                        )
                     else:
-                        op.next_retry_at = self._calculate_next_retry(op.attempt_count, op.error_type)
+                        op.next_retry_at = self._calculate_next_retry(
+                            op.attempt_count, op.error_type
+                        )
                         still_waiting.append(op)
                         stats["failed"] += 1
 
@@ -286,7 +305,9 @@ class ErrorRecoveryManager:
                     self.dead_letter_queue.append(op)
                     stats["moved_to_dlq"] += 1
                 else:
-                    op.next_retry_at = self._calculate_next_retry(op.attempt_count, op.error_type)
+                    op.next_retry_at = self._calculate_next_retry(
+                        op.attempt_count, op.error_type
+                    )
                     still_waiting.append(op)
                     stats["failed"] += 1
 
@@ -296,7 +317,7 @@ class ErrorRecoveryManager:
 
         return stats
 
-    def get_dead_letter_queue_report(self) -> Dict[str, Any]:
+    def get_dead_letter_queue_report(self) -> dict[str, Any]:
         """Generate a report of dead letter queue items."""
         by_error_type = {}
         by_entity_type = {}
@@ -353,7 +374,7 @@ class ErrorRecoveryManager:
         # Find the operation
         op_index = next(
             (i for i, op in enumerate(self.dead_letter_queue) if op.id == operation_id),
-            None
+            None,
         )
 
         if op_index is None:
@@ -443,14 +464,15 @@ class ErrorRecoveryManager:
         except Exception as e:
             logger.error(f"Failed to load queues: {e}")
 
-    def get_recovery_stats(self) -> Dict[str, Any]:
+    def get_recovery_stats(self) -> dict[str, Any]:
         """Get recovery statistics."""
         return {
             "retry_queue_size": len(self.retry_queue),
             "dead_letter_queue_size": len(self.dead_letter_queue),
             "total_recoveries": len(self.success_history),
             "success_rate": (
-                len(self.success_history) / (len(self.success_history) + len(self.dead_letter_queue))
+                len(self.success_history)
+                / (len(self.success_history) + len(self.dead_letter_queue))
                 if (len(self.success_history) + len(self.dead_letter_queue)) > 0
                 else 1.0
             ),
@@ -460,7 +482,7 @@ class ErrorRecoveryManager:
 def with_retry(
     max_retries: int = 3,
     retry_strategy: RetryStrategy = RetryStrategy.EXPONENTIAL_BACKOFF,
-    error_types_to_retry: Optional[List[ErrorType]] = None,
+    error_types_to_retry: list[ErrorType] | None = None,
 ):
     """
     Decorator for adding retry logic to functions.
@@ -470,6 +492,7 @@ def with_retry(
         retry_strategy: Strategy for retry delays
         error_types_to_retry: Which error types to retry (None = all)
     """
+
     def decorator(func):
         def wrapper(*args, **kwargs):
             recovery_manager = kwargs.pop("recovery_manager", None)
@@ -499,7 +522,9 @@ def with_retry(
                     delay = min(delay, 60)  # Cap at 1 minute
 
                     if attempt < max_retries:
-                        logger.warning(f"Attempt {attempt} failed: {e}. Retrying in {delay}s...")
+                        logger.warning(
+                            f"Attempt {attempt} failed: {e}. Retrying in {delay}s..."
+                        )
                         time.sleep(delay)
                     else:
                         logger.error(f"All {max_retries} attempts failed")
@@ -508,4 +533,5 @@ def with_retry(
             raise last_error
 
         return wrapper
+
     return decorator

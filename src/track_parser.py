@@ -8,13 +8,13 @@ Parses conductor/tracks.md files to extract:
 - Dependencies and relationships
 """
 
-import os
-import re
 import json
 import logging
-from typing import Dict, List, Any, Optional
-from pathlib import Path
+import os
+import re
 from datetime import datetime
+from pathlib import Path
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
@@ -45,7 +45,7 @@ class TrackParser:
         self.tracks_file = self.repo_path / "conductor" / "tracks.md"
         self.tracks_archive = self.repo_path / "conductor" / "tracks" / "archive"
 
-    def parse_tracks_file(self) -> List[Dict[str, Any]]:
+    def parse_tracks_file(self) -> list[dict[str, Any]]:
         """
         Parse the main tracks.md file.
 
@@ -82,13 +82,15 @@ class TrackParser:
             logger.error(f"Failed to parse tracks file: {e}")
             return []
 
-    def _extract_section(self, content: str, section_name: str) -> Optional[str]:
+    def _extract_section(self, content: str, section_name: str) -> str | None:
         """Extract a section from the tracks file."""
         pattern = rf"##.*?{re.escape(section_name)}.*?(?=##|$)"
         match = re.search(pattern, content, re.IGNORECASE | re.DOTALL)
         return match.group(0) if match else None
 
-    def _parse_track_lines(self, section: str, default_status: str) -> List[Dict[str, Any]]:
+    def _parse_track_lines(
+        self, section: str, default_status: str
+    ) -> list[dict[str, Any]]:
         """Parse track lines from a section."""
         tracks = []
         lines = section.split("\n")
@@ -131,18 +133,24 @@ class TrackParser:
             # Try to get metadata from archive
             metadata = self._get_track_metadata(track_name)
 
-            tracks.append({
-                "name": track_name,
-                "status": status,
-                "commit_sha": commit_sha,
-                "completed_date": completed_date,
-                "metadata": metadata,
-                "archive_path": str(self.tracks_archive / track_name) if os.path.isdir(self.tracks_archive / track_name) else None,
-            })
+            tracks.append(
+                {
+                    "name": track_name,
+                    "status": status,
+                    "commit_sha": commit_sha,
+                    "completed_date": completed_date,
+                    "metadata": metadata,
+                    "archive_path": (
+                        str(self.tracks_archive / track_name)
+                        if os.path.isdir(self.tracks_archive / track_name)
+                        else None
+                    ),
+                }
+            )
 
         return tracks
 
-    def _get_track_metadata(self, track_name: str) -> Dict[str, Any]:
+    def _get_track_metadata(self, track_name: str) -> dict[str, Any]:
         """Get metadata for a track from its archive folder."""
         metadata_file = self.tracks_archive / track_name / "metadata.json"
 
@@ -156,7 +164,7 @@ class TrackParser:
             logger.error(f"Failed to read metadata for {track_name}: {e}")
             return {}
 
-    def parse_all_archived_tracks(self) -> List[Dict[str, Any]]:
+    def parse_all_archived_tracks(self) -> list[dict[str, Any]]:
         """
         Parse all archived tracks.
 
@@ -178,21 +186,29 @@ class TrackParser:
             all_tracks = self.parse_tracks_file()
             track_info = next((t for t in all_tracks if t["name"] == track_name), None)
 
-            tracks.append({
-                "name": track_name,
-                "status": "complete" if track_info and track_info["status"] == "complete" else "archived",
-                "commit_sha": track_info.get("commit_sha") if track_info else None,
-                "completed_date": track_info.get("completed_date") if track_info else None,
-                "metadata": metadata,
-                "archive_path": str(track_dir),
-                "has_spec": (track_dir / "spec.md").exists(),
-                "has_plan": (track_dir / "plan.md").exists(),
-                "has_metadata": (track_dir / "metadata.json").exists(),
-            })
+            tracks.append(
+                {
+                    "name": track_name,
+                    "status": (
+                        "complete"
+                        if track_info and track_info["status"] == "complete"
+                        else "archived"
+                    ),
+                    "commit_sha": track_info.get("commit_sha") if track_info else None,
+                    "completed_date": (
+                        track_info.get("completed_date") if track_info else None
+                    ),
+                    "metadata": metadata,
+                    "archive_path": str(track_dir),
+                    "has_spec": (track_dir / "spec.md").exists(),
+                    "has_plan": (track_dir / "plan.md").exists(),
+                    "has_metadata": (track_dir / "metadata.json").exists(),
+                }
+            )
 
         return tracks
 
-    def get_track_summary(self) -> Dict[str, Any]:
+    def get_track_summary(self) -> dict[str, Any]:
         """
         Get a summary of all tracks.
 
@@ -213,14 +229,15 @@ class TrackParser:
             "total_tracks": len(all_tracks),
             "status_counts": status_counts,
             "completed_tracks": status_counts.get("complete", 0),
-            "active_tracks": status_counts.get("active", 0) + status_counts.get("in_progress", 0),
+            "active_tracks": status_counts.get("active", 0)
+            + status_counts.get("in_progress", 0),
             "archived_tracks": len(archived),
             "tracks_with_metadata": sum(1 for t in archived if t.get("metadata")),
             "tracks_with_spec": sum(1 for t in archived if t.get("has_spec")),
             "tracks_with_plan": sum(1 for t in archived if t.get("has_plan")),
         }
 
-    def find_track_by_name(self, track_name: str) -> Optional[Dict[str, Any]]:
+    def find_track_by_name(self, track_name: str) -> dict[str, Any] | None:
         """
         Find a specific track by name.
 
@@ -233,7 +250,7 @@ class TrackParser:
         all_tracks = self.parse_tracks_file() + self.parse_all_archived_tracks()
         return next((t for t in all_tracks if t["name"] == track_name), None)
 
-    def get_tracks_by_status(self, status: str) -> List[Dict[str, Any]]:
+    def get_tracks_by_status(self, status: str) -> list[dict[str, Any]]:
         """
         Get all tracks with a specific status.
 

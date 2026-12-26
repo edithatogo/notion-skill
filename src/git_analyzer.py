@@ -8,11 +8,11 @@ Analyzes Git repositories to extract:
 - Recent activity
 """
 
-import os
 import logging
-from typing import Dict, List, Any, Optional
+import os
+from typing import Any
+
 from git import Repo
-from datetime import datetime
 
 logger = logging.getLogger(__name__)
 
@@ -40,7 +40,7 @@ class GitAnalyzer:
             logger.error(f"Failed to load repository: {e}")
             raise
 
-    def get_repository_metadata(self) -> Dict[str, Any]:
+    def get_repository_metadata(self) -> dict[str, Any]:
         """
         Get repository metadata.
 
@@ -53,7 +53,11 @@ class GitAnalyzer:
         try:
             # Get primary language (from file extensions)
             languages = self._get_languages()
-            primary_language = max(languages.items(), key=lambda x: x[1])[0] if languages else "Unknown"
+            primary_language = (
+                max(languages.items(), key=lambda x: x[1])[0]
+                if languages
+                else "Unknown"
+            )
 
             # Get latest commit info
             latest_commit = self.repo.head.commit if self.repo.heads else None
@@ -65,9 +69,17 @@ class GitAnalyzer:
                 "languages": languages,
                 "branch_count": len(self.repo.branches),
                 "commit_count": len(list(self.repo.iter_commits())),
-                "last_commit_date": latest_commit.committed_datetime.isoformat() if latest_commit else None,
-                "last_commit_author": str(latest_commit.author) if latest_commit else None,
-                "last_commit_message": latest_commit.message.strip() if latest_commit else None,
+                "last_commit_date": (
+                    latest_commit.committed_datetime.isoformat()
+                    if latest_commit
+                    else None
+                ),
+                "last_commit_author": (
+                    str(latest_commit.author) if latest_commit else None
+                ),
+                "last_commit_message": (
+                    latest_commit.message.strip() if latest_commit else None
+                ),
                 "last_commit_sha": latest_commit.hexsha if latest_commit else None,
                 "has_conductor": self._has_conductor_folder(),
             }
@@ -75,7 +87,7 @@ class GitAnalyzer:
             logger.error(f"Failed to get repository metadata: {e}")
             return {}
 
-    def _get_languages(self) -> Dict[str, int]:
+    def _get_languages(self) -> dict[str, int]:
         """
         Get language statistics for the repository.
 
@@ -112,7 +124,12 @@ class GitAnalyzer:
 
         for root, dirs, files in os.walk(self.repo_path):
             # Skip hidden directories and common ignore patterns
-            dirs[:] = [d for d in dirs if not d.startswith(".") and d not in ["node_modules", "venv", "__pycache__", "dist", "build"]]
+            dirs[:] = [
+                d
+                for d in dirs
+                if not d.startswith(".")
+                and d not in ["node_modules", "venv", "__pycache__", "dist", "build"]
+            ]
 
             for file in files:
                 ext = os.path.splitext(file)[1].lower()
@@ -127,7 +144,7 @@ class GitAnalyzer:
         conductor_path = os.path.join(self.repo_path, "conductor")
         return os.path.isdir(conductor_path)
 
-    def get_recent_commits(self, limit: int = 10) -> List[Dict[str, Any]]:
+    def get_recent_commits(self, limit: int = 10) -> list[dict[str, Any]]:
         """
         Get recent commits.
 
@@ -143,22 +160,24 @@ class GitAnalyzer:
         try:
             commits = []
             for commit in self.repo.iter_commits(max_count=limit):
-                commits.append({
-                    "sha": commit.hexsha,
-                    "author": str(commit.author),
-                    "email": commit.author.email,
-                    "message": commit.message.strip(),
-                    "date": commit.committed_datetime.isoformat(),
-                    "files_changed": len(commit.stats.files),
-                    "insertions": commit.stats.total.get("insertions", 0),
-                    "deletions": commit.stats.total.get("deletions", 0),
-                })
+                commits.append(
+                    {
+                        "sha": commit.hexsha,
+                        "author": str(commit.author),
+                        "email": commit.author.email,
+                        "message": commit.message.strip(),
+                        "date": commit.committed_datetime.isoformat(),
+                        "files_changed": len(commit.stats.files),
+                        "insertions": commit.stats.total.get("insertions", 0),
+                        "deletions": commit.stats.total.get("deletions", 0),
+                    }
+                )
             return commits
         except Exception as e:
             logger.error(f"Failed to get recent commits: {e}")
             return []
 
-    def get_branches(self) -> List[Dict[str, Any]]:
+    def get_branches(self) -> list[dict[str, Any]]:
         """
         Get all branches.
 
@@ -170,15 +189,17 @@ class GitAnalyzer:
 
         branches = []
         for branch in self.repo.branches:
-            branches.append({
-                "name": branch.name,
-                "is_current": branch == self.repo.active_branch,
-                "commit_sha": branch.commit.hexsha,
-                "commit_date": branch.commit.committed_datetime.isoformat(),
-            })
+            branches.append(
+                {
+                    "name": branch.name,
+                    "is_current": branch == self.repo.active_branch,
+                    "commit_sha": branch.commit.hexsha,
+                    "commit_date": branch.commit.committed_datetime.isoformat(),
+                }
+            )
         return branches
 
-    def get_commit_history_for_track(self, track_name: str) -> List[Dict[str, Any]]:
+    def get_commit_history_for_track(self, track_name: str) -> list[dict[str, Any]]:
         """
         Get commits related to a specific track.
 
@@ -196,12 +217,14 @@ class GitAnalyzer:
             related_commits = []
             for commit in self.repo.iter_commits():
                 if track_name.lower() in commit.message.lower():
-                    related_commits.append({
-                        "sha": commit.hexsha,
-                        "author": str(commit.author),
-                        "message": commit.message.strip(),
-                        "date": commit.committed_datetime.isoformat(),
-                    })
+                    related_commits.append(
+                        {
+                            "sha": commit.hexsha,
+                            "author": str(commit.author),
+                            "message": commit.message.strip(),
+                            "date": commit.committed_datetime.isoformat(),
+                        }
+                    )
             return related_commits
         except Exception as e:
             logger.error(f"Failed to get commit history for track: {e}")
