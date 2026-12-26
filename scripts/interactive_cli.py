@@ -11,8 +11,6 @@ from pathlib import Path
 
 try:
     from rich.console import Console
-    from rich.layout import Layout
-    from rich.live import Live
     from rich.markdown import Markdown
     from rich.panel import Panel
     from rich.progress import (
@@ -22,8 +20,7 @@ try:
         TextColumn,
         TimeRemainingColumn,
     )
-    from rich.prompt import Confirm, FloatPrompt, IntPrompt, Prompt
-    from rich.syntax import Syntax
+    from rich.prompt import Confirm, Prompt
     from rich.table import Table
 
     RICH_AVAILABLE = True

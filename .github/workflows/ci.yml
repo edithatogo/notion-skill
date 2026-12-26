@@ -61,18 +61,39 @@ jobs:
   build:
     runs-on: ubuntu-latest
     needs: [lint, test]
+    outputs:
+      typescript: ${{ steps.typescript.outcome }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.11'
+
+      - name: Package and verify the Python skill
+        run: |
+          mkdir -p dist
+          git archive --format=zip --output=dist/notion-skill.zip HEAD -- \
+            SKILL.md README.md LICENSE requirements.txt src scripts
+          python -m zipfile -e dist/notion-skill.zip "$RUNNER_TEMP/skill"
+          python -m compileall -q "$RUNNER_TEMP/skill/src" "$RUNNER_TEMP/skill/scripts"
+
+      # The optional Node CLI has a manifest but no TypeScript sources yet.
       - name: Set up Node.js
+        if: hashFiles('src/**/*.ts', 'src/**/*.tsx') != ''
+        id: node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '20'
       
       - name: Install dependencies
+        if: steps.node.outcome == 'success'
         run: npm ci
       
       - name: Build TypeScript
+        id: typescript
+        if: steps.node.outcome == 'success'
         run: npm run build
       
       - name: Upload artifacts
@@ -80,11 +101,12 @@ jobs:
         with:
           name: dist
           path: dist/
+          if-no-files-found: error
 
   publish:
     runs-on: ubuntu-latest
     needs: build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.build.outputs.typescript == 'success'
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       

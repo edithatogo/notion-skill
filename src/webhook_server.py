@@ -183,7 +183,7 @@ class NotionWebhookHandler(WebhookHandler):
 
         # Parse webhook
         type_ = payload.get("type")
-        data = payload.get(data.get("type"), {})
+        data = payload.get(type_, {})
 
         logger.info(f"Notion webhook: {type_}")
 
