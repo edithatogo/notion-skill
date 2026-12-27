@@ -304,7 +304,7 @@ class WebhookServer:
 
         except Exception as e:
             logger.exception(f"Webhook processing failed: {e}")
-            return jsonify({"error": str(e)}), 500
+            return jsonify({"error": "Internal server error"}), 500
 
     def run(self, debug: bool = False):
         """
@@ -351,4 +351,4 @@ if __name__ == "__main__":
 
     # Create and run server
     server = create_webhook_server(sync_callback=on_sync_needed)
-    server.run(debug=True)
+    server.run(debug=False)
