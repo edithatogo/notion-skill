@@ -89,8 +89,8 @@ def sync_adapter(adapter_key: str, adapter_config: dict) -> bool:
         header = f"""---
 name: notion-skill
 version: 1.0.0
-adapter: {adapter_config['name']}
-synced: {datetime.now().strftime('%Y-%m-%d')}
+adapter: {adapter_config["name"]}
+synced: {datetime.now().strftime("%Y-%m-%d")}
 source: SKILL.md
 ---
 

@@ -88,9 +88,7 @@ class TrackParser:
         match = re.search(pattern, content, re.IGNORECASE | re.DOTALL)
         return match.group(0) if match else None
 
-    def _parse_track_lines(
-        self, section: str, default_status: str
-    ) -> list[dict[str, Any]]:
+    def _parse_track_lines(self, section: str, default_status: str) -> list[dict[str, Any]]:
         """Parse track lines from a section."""
         tracks = []
         lines = section.split("\n")
@@ -195,9 +193,7 @@ class TrackParser:
                         else "archived"
                     ),
                     "commit_sha": track_info.get("commit_sha") if track_info else None,
-                    "completed_date": (
-                        track_info.get("completed_date") if track_info else None
-                    ),
+                    "completed_date": (track_info.get("completed_date") if track_info else None),
                     "metadata": metadata,
                     "archive_path": str(track_dir),
                     "has_spec": (track_dir / "spec.md").exists(),
@@ -229,8 +225,7 @@ class TrackParser:
             "total_tracks": len(all_tracks),
             "status_counts": status_counts,
             "completed_tracks": status_counts.get("complete", 0),
-            "active_tracks": status_counts.get("active", 0)
-            + status_counts.get("in_progress", 0),
+            "active_tracks": status_counts.get("active", 0) + status_counts.get("in_progress", 0),
             "archived_tracks": len(archived),
             "tracks_with_metadata": sum(1 for t in archived if t.get("metadata")),
             "tracks_with_spec": sum(1 for t in archived if t.get("has_spec")),

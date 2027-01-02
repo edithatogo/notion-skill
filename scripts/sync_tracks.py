@@ -57,9 +57,7 @@ def main():
 
         for track in tracks + archived:
             status_icon = "✓" if track.get("status") == "complete" else "○"
-            console.print(
-                f"  {status_icon} {track.get('name')} ({track.get('status')})"
-            )
+            console.print(f"  {status_icon} {track.get('name')} ({track.get('status')})")
 
         console.print("\n[green]✓ Track sync complete![/green]")
 

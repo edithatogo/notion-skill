@@ -27,9 +27,7 @@ logger = logging.getLogger(__name__)
 class WebhookHandler:
     """Base class for webhook handlers."""
 
-    def handle_webhook(
-        self, payload: dict[str, Any], headers: dict[str, str]
-    ) -> dict[str, Any]:
+    def handle_webhook(self, payload: dict[str, Any], headers: dict[str, str]) -> dict[str, Any]:
         """
         Handle incoming webhook.
 
@@ -56,9 +54,7 @@ class LinearWebhookHandler(WebhookHandler):
         self.sync_callback = sync_callback
         self.webhook_secret = os.getenv("LINEAR_WEBHOOK_SECRET")
 
-    def handle_webhook(
-        self, payload: dict[str, Any], headers: dict[str, str]
-    ) -> dict[str, Any]:
+    def handle_webhook(self, payload: dict[str, Any], headers: dict[str, str]) -> dict[str, Any]:
         """Handle Linear webhook."""
         # Verify webhook signature
         if self.webhook_secret:
@@ -110,23 +106,17 @@ class LinearWebhookHandler(WebhookHandler):
 
         return {"success": True, "issue_id": issue_id}
 
-    def _handle_project_event(
-        self, action: str, data: dict[str, Any]
-    ) -> dict[str, Any]:
+    def _handle_project_event(self, action: str, data: dict[str, Any]) -> dict[str, Any]:
         """Handle Project events."""
         project_id = data.get("id")
         logger.info(f"Project {project_id} {action}")
 
         if action == "update":
-            self._trigger_sync(
-                "linear_project", project_id, data.get("updatedFields", {})
-            )
+            self._trigger_sync("linear_project", project_id, data.get("updatedFields", {}))
 
         return {"success": True, "project_id": project_id}
 
-    def _handle_comment_event(
-        self, action: str, data: dict[str, Any]
-    ) -> dict[str, Any]:
+    def _handle_comment_event(self, action: str, data: dict[str, Any]) -> dict[str, Any]:
         """Handle Comment events."""
         comment_id = data.get("id")
         issue_id = data.get("issueId")
@@ -143,9 +133,7 @@ class LinearWebhookHandler(WebhookHandler):
             return True
 
         payload_body = json.dumps(payload, sort_keys=True).encode()
-        expected = hmac.new(
-            self.webhook_secret.encode(), payload_body, hashlib.sha256
-        ).hexdigest()
+        expected = hmac.new(self.webhook_secret.encode(), payload_body, hashlib.sha256).hexdigest()
 
         return hmac.compare_digest(signature, f"sha256={expected}")
 
@@ -171,9 +159,7 @@ class NotionWebhookHandler(WebhookHandler):
         self.sync_callback = sync_callback
         self.verification_token = os.getenv("NOTION_VERIFICATION_TOKEN")
 
-    def handle_webhook(
-        self, payload: dict[str, Any], headers: dict[str, str]
-    ) -> dict[str, Any]:
+    def handle_webhook(self, payload: dict[str, Any], headers: dict[str, str]) -> dict[str, Any]:
         """Handle Notion webhook."""
         # Notion webhooks don't have signatures in the same way
         # Verification is done via challenge-response
@@ -268,9 +254,7 @@ class WebhookServer:
 
         @self.app.route("/health", methods=["GET"])
         def health():
-            return jsonify(
-                {"status": "healthy", "timestamp": datetime.now().isoformat()}
-            )
+            return jsonify({"status": "healthy", "timestamp": datetime.now().isoformat()})
 
         @self.app.route("/webhooks/linear", methods=["POST"])
         def linear_webhook():

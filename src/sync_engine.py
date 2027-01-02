@@ -60,9 +60,7 @@ class SyncEngine:
         self.repositories_db_id = config.get("repositories_db_id") or os.getenv(
             "NOTION_REPOSITORIES_DB_ID"
         )
-        self.tracks_db_id = config.get("tracks_db_id") or os.getenv(
-            "NOTION_TRACKS_DB_ID"
-        )
+        self.tracks_db_id = config.get("tracks_db_id") or os.getenv("NOTION_TRACKS_DB_ID")
         self.linear_projects_db_id = config.get("linear_projects_db_id") or os.getenv(
             "NOTION_LINEAR_PROJECTS_DB_ID"
         )
@@ -103,9 +101,7 @@ class SyncEngine:
             logger.info("Step 1: Analyzing repository...")
             git_analyzer = GitAnalyzer(str(repo_path))
             repo_metadata = git_analyzer.get_repository_metadata()
-            recent_commits = git_analyzer.get_recent_commits(
-                50
-            )  # Get more for change detection
+            recent_commits = git_analyzer.get_recent_commits(50)  # Get more for change detection
             result["steps"].append(
                 {
                     "name": "Repository Analysis",
@@ -146,9 +142,7 @@ class SyncEngine:
                     "name": "Linear Integration",
                     "status": "complete",
                     "data": {
-                        "linear_project": (
-                            linear_project.get("name") if linear_project else None
-                        ),
+                        "linear_project": (linear_project.get("name") if linear_project else None),
                         "issue_count": len(linear_issues),
                     },
                 }
@@ -232,9 +226,7 @@ class SyncEngine:
                 commits=recent_commits,
                 linear_issues=linear_issues,
                 linear_project_id=linear_project_id,
-                notion_page_ids=(
-                    {"repository": notion_page["id"]} if notion_page else {}
-                ),
+                notion_page_ids=({"repository": notion_page["id"]} if notion_page else {}),
                 sync_stats=result,
             )
             self.incremental_manager.save_sync_state(str(repo_path), sync_state)
@@ -243,9 +235,7 @@ class SyncEngine:
                 "repository_name": repo_metadata.get("name"),
                 "total_tracks": track_summary.get("total_tracks", 0),
                 "completed_tracks": track_summary.get("completed_tracks", 0),
-                "linear_project": (
-                    linear_project.get("name") if linear_project else "Not linked"
-                ),
+                "linear_project": (linear_project.get("name") if linear_project else "Not linked"),
                 "notion_page": notion_page.get("url") if notion_page else "Not created",
                 "sync_mode": result["sync_mode"],
                 "changes_synced": changes.summary,
@@ -332,13 +322,9 @@ class SyncEngine:
         properties = {
             "Name": {"title": [{"text": {"content": repo_metadata.get("name", "")}}]},
             "Description": {
-                "rich_text": [
-                    {"text": {"content": repo_metadata.get("description", "")}}
-                ]
+                "rich_text": [{"text": {"content": repo_metadata.get("description", "")}}]
             },
-            "Path": {
-                "rich_text": [{"text": {"content": repo_metadata.get("path", "")}}]
-            },
+            "Path": {"rich_text": [{"text": {"content": repo_metadata.get("path", "")}}]},
             "Primary Language": {
                 "select": {"name": repo_metadata.get("primary_language", "Unknown")}
             },
@@ -350,19 +336,13 @@ class SyncEngine:
                 )
             },
             "Last Commit Author": {
-                "rich_text": [
-                    {"text": {"content": repo_metadata.get("last_commit_author", "")}}
-                ]
+                "rich_text": [{"text": {"content": repo_metadata.get("last_commit_author", "")}}]
             },
             "Last Commit Message": {
-                "rich_text": [
-                    {"text": {"content": repo_metadata.get("last_commit_message", "")}}
-                ]
+                "rich_text": [{"text": {"content": repo_metadata.get("last_commit_message", "")}}]
             },
             "Has Conductor": {"checkbox": repo_metadata.get("has_conductor", False)},
-            "Track Count": {
-                "number": len(changes.new_tracks) + len(changes.updated_tracks)
-            },
+            "Track Count": {"number": len(changes.new_tracks) + len(changes.updated_tracks)},
             "Status": {"select": {"name": "Active"}},
         }
 
@@ -394,16 +374,12 @@ class SyncEngine:
             # Sync new tracks
             if changes.new_tracks:
                 logger.info(f"Syncing {len(changes.new_tracks)} new tracks...")
-                self._sync_tracks_to_notion(
-                    changes.new_tracks, page["id"], operation="create"
-                )
+                self._sync_tracks_to_notion(changes.new_tracks, page["id"], operation="create")
 
             # Sync updated tracks
             if changes.updated_tracks:
                 logger.info(f"Syncing {len(changes.updated_tracks)} updated tracks...")
-                self._sync_tracks_to_notion(
-                    changes.updated_tracks, page["id"], operation="update"
-                )
+                self._sync_tracks_to_notion(changes.updated_tracks, page["id"], operation="update")
 
             # Handle deleted tracks
             if changes.deleted_tracks:
@@ -457,13 +433,9 @@ class SyncEngine:
         properties = {
             "Name": {"title": [{"text": {"content": repo_metadata.get("name", "")}}]},
             "Description": {
-                "rich_text": [
-                    {"text": {"content": repo_metadata.get("description", "")}}
-                ]
+                "rich_text": [{"text": {"content": repo_metadata.get("description", "")}}]
             },
-            "Path": {
-                "rich_text": [{"text": {"content": repo_metadata.get("path", "")}}]
-            },
+            "Path": {"rich_text": [{"text": {"content": repo_metadata.get("path", "")}}]},
             "Primary Language": {
                 "select": {"name": repo_metadata.get("primary_language", "Unknown")}
             },
@@ -475,14 +447,10 @@ class SyncEngine:
                 )
             },
             "Last Commit Author": {
-                "rich_text": [
-                    {"text": {"content": repo_metadata.get("last_commit_author", "")}}
-                ]
+                "rich_text": [{"text": {"content": repo_metadata.get("last_commit_author", "")}}]
             },
             "Last Commit Message": {
-                "rich_text": [
-                    {"text": {"content": repo_metadata.get("last_commit_message", "")}}
-                ]
+                "rich_text": [{"text": {"content": repo_metadata.get("last_commit_message", "")}}]
             },
             "Has Conductor": {"checkbox": repo_metadata.get("has_conductor", False)},
             "Track Count": {"number": len(tracks)},
@@ -518,9 +486,7 @@ class SyncEngine:
 
         # Sync Linear issues if available
         if linear_issues and self.linear_projects_db_id:
-            self._sync_linear_issues_to_notion(
-                linear_issues, linear_project, page["id"]
-            )
+            self._sync_linear_issues_to_notion(linear_issues, linear_project, page["id"])
 
         return page
 
@@ -554,18 +520,12 @@ class SyncEngine:
                 "Track Name": {"title": [{"text": {"content": track.get("name", "")}}]},
                 "Repository": {"relation": [{"id": repository_page_id}]},
                 "Status": {"select": {"name": notion_status}},
-                "Priority": {
-                    "select": {"name": track.get("metadata", {}).get("priority", "P2")}
-                },
-                "Commit SHA": {
-                    "rich_text": [{"text": {"content": track.get("commit_sha", "")}}]
-                },
+                "Priority": {"select": {"name": track.get("metadata", {}).get("priority", "P2")}},
+                "Commit SHA": {"rich_text": [{"text": {"content": track.get("commit_sha", "")}}]},
             }
 
             if track.get("completed_date"):
-                properties["Completed Date"] = {
-                    "date": {"start": track["completed_date"][:10]}
-                }
+                properties["Completed Date"] = {"date": {"start": track["completed_date"][:10]}}
 
             if track.get("archive_path"):
                 properties["Archive Path"] = {"url": track["archive_path"]}
@@ -616,18 +576,12 @@ class SyncEngine:
                 "Track Name": {"title": [{"text": {"content": track.get("name", "")}}]},
                 "Repository": {"relation": [{"id": repository_page_id}]},
                 "Status": {"select": {"name": notion_status}},
-                "Priority": {
-                    "select": {"name": track.get("metadata", {}).get("priority", "P2")}
-                },
-                "Commit SHA": {
-                    "rich_text": [{"text": {"content": track.get("commit_sha", "")}}]
-                },
+                "Priority": {"select": {"name": track.get("metadata", {}).get("priority", "P2")}},
+                "Commit SHA": {"rich_text": [{"text": {"content": track.get("commit_sha", "")}}]},
             }
 
             if track.get("completed_date"):
-                properties["Completed Date"] = {
-                    "date": {"start": track["completed_date"][:10]}
-                }
+                properties["Completed Date"] = {"date": {"start": track["completed_date"][:10]}}
 
             if track.get("archive_path"):
                 properties["Archive Path"] = {"url": track["archive_path"]}
@@ -643,9 +597,7 @@ class SyncEngine:
             elif operation == "sync":
                 # Sync always creates or updates
                 if existing:
-                    self.notion.update_page(
-                        page_id=existing["id"], properties=properties
-                    )
+                    self.notion.update_page(page_id=existing["id"], properties=properties)
                 else:
                     self.notion.create_page(
                         parent_database_id=self.tracks_db_id,

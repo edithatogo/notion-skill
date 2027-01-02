@@ -41,9 +41,7 @@ class LinearClient:
         )
         logger.info("Linear client initialized")
 
-    def execute_query(
-        self, query: str, variables: dict[str, Any] | None = None
-    ) -> dict[str, Any]:
+    def execute_query(self, query: str, variables: dict[str, Any] | None = None) -> dict[str, Any]:
         """
         Execute a GraphQL query.
 
@@ -275,8 +273,5 @@ class LinearClient:
             p
             for p in projects
             if query_text.lower() in p.get("name", "").lower()
-            or (
-                p.get("description")
-                and query_text.lower() in p.get("description", "").lower()
-            )
+            or (p.get("description") and query_text.lower() in p.get("description", "").lower())
         ]

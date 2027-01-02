@@ -54,9 +54,7 @@ class GitAnalyzer:
             # Get primary language (from file extensions)
             languages = self._get_languages()
             primary_language = (
-                max(languages.items(), key=lambda x: x[1])[0]
-                if languages
-                else "Unknown"
+                max(languages.items(), key=lambda x: x[1])[0] if languages else "Unknown"
             )
 
             # Get latest commit info
@@ -70,16 +68,10 @@ class GitAnalyzer:
                 "branch_count": len(self.repo.branches),
                 "commit_count": len(list(self.repo.iter_commits())),
                 "last_commit_date": (
-                    latest_commit.committed_datetime.isoformat()
-                    if latest_commit
-                    else None
+                    latest_commit.committed_datetime.isoformat() if latest_commit else None
                 ),
-                "last_commit_author": (
-                    str(latest_commit.author) if latest_commit else None
-                ),
-                "last_commit_message": (
-                    latest_commit.message.strip() if latest_commit else None
-                ),
+                "last_commit_author": (str(latest_commit.author) if latest_commit else None),
+                "last_commit_message": (latest_commit.message.strip() if latest_commit else None),
                 "last_commit_sha": latest_commit.hexsha if latest_commit else None,
                 "has_conductor": self._has_conductor_folder(),
             }

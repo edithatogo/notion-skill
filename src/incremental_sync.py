@@ -139,9 +139,7 @@ class IncrementalSyncManager:
                 "state": issue.get("state", {}).get("name"),
                 "priority": issue.get("priority"),
                 "assignee": (
-                    issue.get("assignee", {}).get("id")
-                    if issue.get("assignee")
-                    else None
+                    issue.get("assignee", {}).get("id") if issue.get("assignee") else None
                 ),
                 "completedAt": issue.get("completedAt"),
             },
@@ -245,8 +243,7 @@ class IncrementalSyncManager:
 
         if current_linear_issues is not None:
             current_issue_hashes = {
-                issue["id"]: self._compute_issue_hash(issue)
-                for issue in current_linear_issues
+                issue["id"]: self._compute_issue_hash(issue) for issue in current_linear_issues
             }
 
             for issue in current_linear_issues:
@@ -297,9 +294,7 @@ class IncrementalSyncManager:
             linear_new_issues=linear_new_issues,
             linear_updated_issues=linear_updated_issues,
             metadata_changed=metadata_changed,
-            summary=(
-                "; ".join(summary_parts) if summary_parts else "No changes detected"
-            ),
+            summary=("; ".join(summary_parts) if summary_parts else "No changes detected"),
         )
 
     def create_sync_state(
@@ -332,21 +327,16 @@ class IncrementalSyncManager:
             repo_path=str(repo_path),
             last_commit_sha=commits[0]["sha"] if commits else None,
             tracks=tracks,
-            track_hashes={
-                track["name"]: self._compute_track_hash(track) for track in tracks
-            },
+            track_hashes={track["name"]: self._compute_track_hash(track) for track in tracks},
             linear_project_id=linear_project_id,
             linear_issue_hashes={
-                issue["id"]: self._compute_issue_hash(issue)
-                for issue in (linear_issues or [])
+                issue["id"]: self._compute_issue_hash(issue) for issue in (linear_issues or [])
             },
             notion_page_ids=notion_page_ids or {},
             sync_stats=sync_stats or {},
         )
 
-    def should_skip_sync(
-        self, changes: ChangeSet, config: dict[str, Any]
-    ) -> tuple[bool, str]:
+    def should_skip_sync(self, changes: ChangeSet, config: dict[str, Any]) -> tuple[bool, str]:
         """
         Determine if sync should be skipped based on changes and config.
 
@@ -362,19 +352,13 @@ class IncrementalSyncManager:
 
         # Check if only deleted tracks (may want to skip)
         if config.get("skip_delete_only", False):
-            if (
-                not changes.new_tracks
-                and not changes.updated_tracks
-                and changes.deleted_tracks
-            ):
+            if not changes.new_tracks and not changes.updated_tracks and changes.deleted_tracks:
                 return True, "Only deleted tracks and skip_delete_only is enabled"
 
         # Check minimum change threshold
         min_changes = config.get("min_changes_threshold", 0)
         total_changes = (
-            len(changes.new_tracks)
-            + len(changes.updated_tracks)
-            + len(changes.new_commits)
+            len(changes.new_tracks) + len(changes.updated_tracks) + len(changes.new_commits)
         )
         if total_changes < min_changes:
             return True, f"Only {total_changes} changes (threshold: {min_changes})"
@@ -432,9 +416,7 @@ class IncrementalSyncManager:
                 lines.append(f"  • {issue.get('title', 'Untitled')}")
 
         if changes.linear_updated_issues:
-            lines.append(
-                f"\n🟡 Updated Linear Issues ({len(changes.linear_updated_issues)}):"
-            )
+            lines.append(f"\n🟡 Updated Linear Issues ({len(changes.linear_updated_issues)}):")
             for issue in changes.linear_updated_issues[:10]:
                 lines.append(
                     f"  • {issue.get('title', 'Untitled')} → {issue.get('state', {}).get('name', 'unknown')}"
