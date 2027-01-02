@@ -101,7 +101,6 @@ def interactive_sync(repo_path: str | None = None):
         TimeRemainingColumn(),
         console=console,
     ) as progress:
-
         task = progress.add_task("Analyzing repository...", total=None)
         result = engine.sync_repository(str(repo_path), preview=True)
         progress.update(task, completed=True)
@@ -137,7 +136,6 @@ def interactive_sync(repo_path: str | None = None):
         TimeRemainingColumn(),
         console=console,
     ) as progress:
-
         task = progress.add_task("Syncing to Notion...", total=None)
 
         result = engine.sync_repository(
@@ -265,9 +263,7 @@ def manage_workspaces():
 
             for ws in workspaces:
                 status = (
-                    "✓ Current"
-                    if ws["current"]
-                    else "Enabled" if ws["enabled"] else "Disabled"
+                    "✓ Current" if ws["current"] else "Enabled" if ws["enabled"] else "Disabled"
                 )
                 table.add_row(
                     ws["name"],

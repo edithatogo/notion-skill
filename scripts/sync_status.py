@@ -73,9 +73,7 @@ def main():
     else:
         # Default: scan repos directory
         base_dir = Path(__file__).parent.parent.parent
-        repo_paths = [
-            d for d in base_dir.iterdir() if d.is_dir() and (d / ".git").exists()
-        ]
+        repo_paths = [d for d in base_dir.iterdir() if d.is_dir() and (d / ".git").exists()]
 
     if not repo_paths:
         console.print("[yellow]No repositories found[/yellow]")
@@ -106,9 +104,7 @@ def main():
 
     # Summary
     synced = sum(1 for s in statuses if s["sync_status"] == "Synced")
-    console.print(
-        f"\n[bold]Summary:[/bold] {synced}/{len(statuses)} repositories synced"
-    )
+    console.print(f"\n[bold]Summary:[/bold] {synced}/{len(statuses)} repositories synced")
 
 
 if __name__ == "__main__":

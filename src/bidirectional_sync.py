@@ -14,9 +14,7 @@ logger = logging.getLogger(__name__)
 class BidirectionalSync:
     """Handles bidirectional synchronization between Notion and Linear."""
 
-    def __init__(
-        self, notion_client, linear_client, config: dict[str, Any] | None = None
-    ):
+    def __init__(self, notion_client, linear_client, config: dict[str, Any] | None = None):
         """
         Initialize bidirectional sync.
 
@@ -83,16 +81,12 @@ class BidirectionalSync:
                 if success:
                     result["changes"].append(change)
                 else:
-                    result["errors"].append(
-                        f"Failed to apply change: {change['field']}"
-                    )
+                    result["errors"].append(f"Failed to apply change: {change['field']}")
 
             result["message"] = f"Synced {len(result['changes'])} changes to Linear"
 
             # Update last sync timestamp
-            self._last_sync_timestamps[f"notion_{notion_page_id}"] = (
-                datetime.now().isoformat()
-            )
+            self._last_sync_timestamps[f"notion_{notion_page_id}"] = datetime.now().isoformat()
 
         except Exception as e:
             logger.exception(f"Bidirectional sync failed: {e}")
@@ -153,16 +147,12 @@ class BidirectionalSync:
                 if success:
                     result["changes"].append(change)
                 else:
-                    result["errors"].append(
-                        f"Failed to apply change: {change['field']}"
-                    )
+                    result["errors"].append(f"Failed to apply change: {change['field']}")
 
             result["message"] = f"Synced {len(result['changes'])} changes to Notion"
 
             # Update last sync timestamp
-            self._last_sync_timestamps[f"linear_{linear_issue_id}"] = (
-                datetime.now().isoformat()
-            )
+            self._last_sync_timestamps[f"linear_{linear_issue_id}"] = datetime.now().isoformat()
 
         except Exception as e:
             logger.exception(f"Bidirectional sync failed: {e}")
@@ -287,15 +277,11 @@ class BidirectionalSync:
                 update_payload["description"] = change["target_value"]
             elif change["field"] == "status":
                 # Map status to Linear state ID
-                update_payload["stateId"] = self._get_linear_state_id(
-                    change["target_value"]
-                )
+                update_payload["stateId"] = self._get_linear_state_id(change["target_value"])
             elif change["field"] == "priority":
                 update_payload["priority"] = change["target_value"]
             elif change["field"] == "assignee":
-                update_payload["assigneeId"] = self._get_linear_user_id(
-                    change["target_value"]
-                )
+                update_payload["assigneeId"] = self._get_linear_user_id(change["target_value"])
 
             # Call Linear API to update
             # self.linear.update_issue(issue_id, **update_payload)
@@ -314,9 +300,7 @@ class BidirectionalSync:
             properties = {}
 
             if change["field"] == "title":
-                properties["Name"] = {
-                    "title": [{"text": {"content": change["target_value"]}}]
-                }
+                properties["Name"] = {"title": [{"text": {"content": change["target_value"]}}]}
             elif change["field"] == "description":
                 properties["Description"] = {
                     "rich_text": [{"text": {"content": change["target_value"]}}]
@@ -395,9 +379,7 @@ class BidirectionalSync:
 
         @staticmethod
         def should_sync(notion_val, linear_val) -> bool:
-            notion_mapped = BidirectionalSync._map_status.STATUS_MAP.get(
-                notion_val, notion_val
-            )
+            notion_mapped = BidirectionalSync._map_status.STATUS_MAP.get(notion_val, notion_val)
             return notion_mapped != linear_val
 
         @staticmethod
@@ -407,9 +389,7 @@ class BidirectionalSync:
         @staticmethod
         def to_notion(val):
             # Reverse mapping
-            reverse_map = {
-                v: k for k, v in BidirectionalSync._map_status.STATUS_MAP.items()
-            }
+            reverse_map = {v: k for k, v in BidirectionalSync._map_status.STATUS_MAP.items()}
             return reverse_map.get(val, val)
 
     class _map_priority:
@@ -423,9 +403,7 @@ class BidirectionalSync:
 
         @staticmethod
         def should_sync(notion_val, linear_val) -> bool:
-            notion_mapped = BidirectionalSync._map_priority.PRIORITY_MAP.get(
-                notion_val, 2
-            )
+            notion_mapped = BidirectionalSync._map_priority.PRIORITY_MAP.get(notion_val, 2)
             return notion_mapped != linear_val
 
         @staticmethod
@@ -434,9 +412,7 @@ class BidirectionalSync:
 
         @staticmethod
         def to_notion(val):
-            reverse_map = {
-                v: k for k, v in BidirectionalSync._map_priority.PRIORITY_MAP.items()
-            }
+            reverse_map = {v: k for k, v in BidirectionalSync._map_priority.PRIORITY_MAP.items()}
             return reverse_map.get(val, "P2")
 
     class _map_assignee:

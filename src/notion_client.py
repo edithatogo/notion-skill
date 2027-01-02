@@ -59,9 +59,7 @@ class NotionClient:
             )
 
             if children:
-                self.client.blocks.children.append(
-                    block_id=page["id"], children=children
-                )
+                self.client.blocks.children.append(block_id=page["id"], children=children)
 
             logger.info(f"Created page in database {parent_database_id}")
             return page

@@ -218,9 +218,7 @@ class NotionSkillMCPServer:
                         arguments.get("priority"),
                     )
                 elif name == "get_sync_status":
-                    result = await self._get_sync_status(
-                        arguments.get("repo_paths", [])
-                    )
+                    result = await self._get_sync_status(arguments.get("repo_paths", []))
                 elif name == "get_sync_metrics":
                     result = await self._get_sync_metrics(
                         arguments.get("days", 30),
@@ -284,9 +282,7 @@ class NotionSkillMCPServer:
         if status:
             tracks = [t for t in tracks if t.get("status") == status]
         if priority:
-            tracks = [
-                t for t in tracks if t.get("metadata", {}).get("priority") == priority
-            ]
+            tracks = [t for t in tracks if t.get("metadata", {}).get("priority") == priority]
 
         return tracks
 

@@ -107,9 +107,7 @@ class WorkspaceManager:
 
             data = {
                 "current_workspace": self.current_workspace,
-                "workspaces": {
-                    name: asdict(ws) for name, ws in self.workspaces.items()
-                },
+                "workspaces": {name: asdict(ws) for name, ws in self.workspaces.items()},
             }
 
             with open(self.config_file, "w", encoding="utf-8") as f:
@@ -225,9 +223,7 @@ class WorkspaceManager:
             for ws in self.workspaces.values()
         ]
 
-    def get_database_id(
-        self, database_name: str, workspace_name: str | None = None
-    ) -> str | None:
+    def get_database_id(self, database_name: str, workspace_name: str | None = None) -> str | None:
         """
         Get database ID for a given database name.
 

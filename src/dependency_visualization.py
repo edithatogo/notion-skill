@@ -265,9 +265,7 @@ class DependencyGraph:
         total_deps = sum(len(node.dependencies) for node in self.tracks.values())
 
         # Find tracks with no dependencies
-        independent = [
-            tid for tid, node in self.tracks.items() if not node.dependencies
-        ]
+        independent = [tid for tid, node in self.tracks.items() if not node.dependencies]
 
         # Find tracks with most dependencies
         most_deps = max(
@@ -279,9 +277,7 @@ class DependencyGraph:
         return {
             "total_tracks": total_tracks,
             "total_dependencies": total_deps,
-            "average_deps_per_track": (
-                total_deps / total_tracks if total_tracks > 0 else 0
-            ),
+            "average_deps_per_track": (total_deps / total_tracks if total_tracks > 0 else 0),
             "independent_tracks": len(independent),
             "most_dependencies": {
                 "track": most_deps[0],

@@ -68,9 +68,7 @@ class ConflictResolution:
 class ConflictResolver:
     """Resolves conflicts between data sources."""
 
-    def __init__(
-        self, default_strategy: ConflictStrategy = ConflictStrategy.NEWEST_WINS
-    ):
+    def __init__(self, default_strategy: ConflictStrategy = ConflictStrategy.NEWEST_WINS):
         """
         Initialize conflict resolver.
 
@@ -119,16 +117,12 @@ class ConflictResolver:
         for track_name, track in track_map.items():
             if track_name in issue_map:
                 issue = issue_map[track_name]
-                track_conflicts = self._compare_track_and_issue(
-                    track_name, track, issue
-                )
+                track_conflicts = self._compare_track_and_issue(track_name, track, issue)
                 conflicts.extend(track_conflicts)
 
         # Detect Notion conflicts if provided
         if notion_data:
-            notion_conflicts = self._detect_notion_conflicts(
-                tracks, linear_issues, notion_data
-            )
+            notion_conflicts = self._detect_notion_conflicts(tracks, linear_issues, notion_data)
             conflicts.extend(notion_conflicts)
 
         logger.info(f"Detected {len(conflicts)} conflicts")
@@ -372,9 +366,7 @@ class ConflictResolver:
                     merged[key] = conflict.source_a[key]
                 else:
                     # Conflict - use newer
-                    if (conflict.source_a_updated or "") >= (
-                        conflict.source_b_updated or ""
-                    ):
+                    if (conflict.source_a_updated or "") >= (conflict.source_b_updated or ""):
                         merged[key] = conflict.source_a.get(key)
                     else:
                         merged[key] = conflict.source_b.get(key)
@@ -462,11 +454,7 @@ class ConflictResolver:
         """Generate a report of all resolutions."""
         successful = [r for r in self.resolution_history if r.success]
         failed = [r for r in self.resolution_history if not r.success]
-        manual = [
-            r
-            for r in self.resolution_history
-            if r.strategy_used == ConflictStrategy.MANUAL
-        ]
+        manual = [r for r in self.resolution_history if r.strategy_used == ConflictStrategy.MANUAL]
 
         return {
             "total_conflicts": len(self.resolution_history),
@@ -474,9 +462,7 @@ class ConflictResolver:
             "failed": len(failed),
             "manual_review_required": len(manual),
             "success_rate": (
-                len(successful) / len(self.resolution_history)
-                if self.resolution_history
-                else 1.0
+                len(successful) / len(self.resolution_history) if self.resolution_history else 1.0
             ),
             "failed_resolutions": [
                 {

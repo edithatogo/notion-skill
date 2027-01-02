@@ -43,9 +43,7 @@ BASE_PATH = Path(r"C:\Users\60217257\repos")
 
 
 def main():
-    console.print(
-        "\n[bold blue]Syncing All Conductor Repos to Notion & Linear[/bold blue]\n"
-    )
+    console.print("\n[bold blue]Syncing All Conductor Repos to Notion & Linear[/bold blue]\n")
 
     # Initialize engine
     try:
@@ -53,9 +51,7 @@ def main():
         console.print("[green]✓ Sync engine initialized[/green]\n")
     except Exception as e:
         console.print(f"[red]✗ Failed to initialize: {e}[/red]")
-        console.print(
-            "\n[dim]Make sure you have run scripts/setup_wizard.py first[/dim]\n"
-        )
+        console.print("\n[dim]Make sure you have run scripts/setup_wizard.py first[/dim]\n")
         return
 
     results = []
@@ -65,16 +61,12 @@ def main():
 
         if not repo_path.exists():
             console.print(f"[yellow]⚠ Skipping {repo_name}: Not found[/yellow]")
-            results.append(
-                {"repo": repo_name, "status": "skipped", "reason": "not found"}
-            )
+            results.append({"repo": repo_name, "status": "skipped", "reason": "not found"})
             continue
 
         if not (repo_path / ".git").exists():
             console.print(f"[yellow]⚠ Skipping {repo_name}: Not a git repo[/yellow]")
-            results.append(
-                {"repo": repo_name, "status": "skipped", "reason": "not git repo"}
-            )
+            results.append({"repo": repo_name, "status": "skipped", "reason": "not git repo"})
             continue
 
         console.print(f"\n[bold]Syncing {repo_name}...[/bold]")
@@ -139,7 +131,9 @@ def main():
         status_icon = (
             "✓"
             if result["status"] == "success"
-            else "✗" if result["status"] in ["failed", "error"] else "○"
+            else "✗"
+            if result["status"] in ["failed", "error"]
+            else "○"
         )
         status_text = result["status"].title()
 

@@ -178,11 +178,7 @@ class ErrorRecoveryManager:
 
         if "rate limit" in error_str or "429" in error_str:
             return ErrorType.API_RATE_LIMIT
-        elif (
-            "network" in error_str
-            or "connection" in error_str
-            or "timeout" in error_str
-        ):
+        elif "network" in error_str or "connection" in error_str or "timeout" in error_str:
             return ErrorType.NETWORK_ERROR
         elif "validation" in error_str or "invalid" in error_str:
             return ErrorType.VALIDATION_ERROR
@@ -305,9 +301,7 @@ class ErrorRecoveryManager:
                     self.dead_letter_queue.append(op)
                     stats["moved_to_dlq"] += 1
                 else:
-                    op.next_retry_at = self._calculate_next_retry(
-                        op.attempt_count, op.error_type
-                    )
+                    op.next_retry_at = self._calculate_next_retry(op.attempt_count, op.error_type)
                     still_waiting.append(op)
                     stats["failed"] += 1
 
@@ -522,9 +516,7 @@ def with_retry(
                     delay = min(delay, 60)  # Cap at 1 minute
 
                     if attempt < max_retries:
-                        logger.warning(
-                            f"Attempt {attempt} failed: {e}. Retrying in {delay}s..."
-                        )
+                        logger.warning(f"Attempt {attempt} failed: {e}. Retrying in {delay}s...")
                         time.sleep(delay)
                     else:
                         logger.error(f"All {max_retries} attempts failed")

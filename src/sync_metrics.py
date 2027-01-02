@@ -94,11 +94,7 @@ class MetricsCollector:
             Summary statistics
         """
         cutoff = datetime.now() - timedelta(days=days)
-        recent = [
-            m
-            for m in self.current_metrics
-            if datetime.fromisoformat(m.timestamp) >= cutoff
-        ]
+        recent = [m for m in self.current_metrics if datetime.fromisoformat(m.timestamp) >= cutoff]
 
         if not recent:
             return {"message": f"No syncs in the last {days} days"}
@@ -269,14 +265,10 @@ class MetricsCollector:
 
         # Calculate averages
         for repo in repo_counts.values():
-            repo["average_duration_ms"] = (
-                repo["total_duration_ms"] / repo["total_syncs"]
-            )
+            repo["average_duration_ms"] = repo["total_duration_ms"] / repo["total_syncs"]
 
         # Sort by sync count
-        sorted_repos = sorted(
-            repo_counts.values(), key=lambda x: x["total_syncs"], reverse=True
-        )
+        sorted_repos = sorted(repo_counts.values(), key=lambda x: x["total_syncs"], reverse=True)
 
         return sorted_repos[:limit]
 
@@ -296,9 +288,7 @@ class MetricsCollector:
 
             if self.current_metrics:
                 with open(output_file, "w", encoding="utf-8", newline="") as f:
-                    writer = csv.DictWriter(
-                        f, fieldnames=asdict(self.current_metrics[0]).keys()
-                    )
+                    writer = csv.DictWriter(f, fieldnames=asdict(self.current_metrics[0]).keys())
                     writer.writeheader()
                     for m in self.current_metrics:
                         writer.writerow(asdict(m))
@@ -318,9 +308,7 @@ class MetricsCollector:
         original_count = len(self.current_metrics)
 
         self.current_metrics = [
-            m
-            for m in self.current_metrics
-            if datetime.fromisoformat(m.timestamp) >= cutoff
+            m for m in self.current_metrics if datetime.fromisoformat(m.timestamp) >= cutoff
         ]
 
         removed = original_count - len(self.current_metrics)
